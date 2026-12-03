@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+  </script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="data:," />
+<title>MOVIES TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0e; --bg2:#121218; --surface:#17171f; --surface2:#1e1e28;
+    --text:#f6f6f8; --muted:#a7a7b3; --line:#2a2a36;
+    --red:#e50914; --red-dark:#b00610;
+    --teal:#0ea5a5; --amber:#d97706;
+    --radius:18px;
+    --focus:#ffffff;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f4f4f6; --bg2:#ececf0; --surface:#ffffff; --surface2:#f3f3f6; --text:#121218; --muted:#5b5b66; --line:#dddde4; --focus:#111116; }
+    html[data-hatch-target="tv"]{ --bg:#0a0a0e; --bg2:#121218; --surface:#17171f; --surface2:#1e1e28; --text:#f6f6f8; --muted:#a7a7b3; --line:#2a2a36; --focus:#ffffff; }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{margin:0;font-family:"Cairo",system-ui,-apple-system,Segoe UI,Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  :focus{outline:none}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+
+  /* ---------- App shell ---------- */
+  .app{min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(900px 500px at 85% -10%, rgba(229,9,20,.16), transparent 60%), var(--bg)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px 6px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:46px;height:46px;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900;font-size:28px;line-height:1;border-radius:10px;letter-spacing:-1px}
+  .brand-text{line-height:1}
+  .brand-text b{font-size:26px;letter-spacing:.14em;font-weight:900}
+  .brand-text span{display:block;font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-top:4px}
+  .top-hint{font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:8px 12px;border-radius:999px;white-space:nowrap}
+  .top-hint b{color:var(--text)}
+
+  .view{display:none;flex:1;flex-direction:column}
+  .view.active{display:flex}
+
+  /* ---------- Home ---------- */
+  .home-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 22px 26px;max-width:1180px;width:100%;margin:0 auto}
+  .home-title{font-size:30px;font-weight:900;line-height:1.2;margin:0}
+  .home-sub{color:var(--muted);font-size:16px;line-height:1.7;margin:8px 0 22px;max-width:640px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:640px){ .cards{grid-template-columns:1fr} .home-title{font-size:24px} .top-hint{display:none} }
+  .card{position:relative;text-align:right;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:0;overflow:hidden;color:var(--text);min-height:210px;display:flex;flex-direction:column;transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease}
+  .card:focus-visible{outline:4px solid #fff;outline-offset:4px;box-shadow:0 0 0 7px rgba(229,9,20,.55), 0 18px 40px rgba(0,0,0,.45);transform:scale(1.02);z-index:2}
+  .card-art{height:108px;display:flex;align-items:flex-end;padding:14px 16px;position:relative;overflow:hidden}
+  .card-art-hitv{background:linear-gradient(135deg,#07332f,#0ea5a5 55%,#0b3b4d)}
+  .card-art-cine{background:linear-gradient(135deg,#2b0608,#7a0a10 55%,#e50914)}
+  .card-art .big{font-size:30px;font-weight:900;letter-spacing:.06em;color:#fff;line-height:1;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+  .card-art .badge{position:absolute;top:12px;inset-inline-start:12px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:5px 9px;border-radius:999px;letter-spacing:.04em}
+  .card-body{padding:16px 16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .card-body h2{margin:0;font-size:20px;font-weight:800}
+  .card-body p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
+  .card-cta{margin-top:auto;padding-top:10px;font-weight:800;font-size:14px;color:var(--text);display:flex;align-items:center;gap:8px}
+  .card-cta i{width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px;flex:none}
+  .card[data-accent="teal"] .card-cta i{background:var(--teal)}
+  .remote-help{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .key{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-bottom-width:3px;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--muted)}
+  .key b{color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:12px}
+
+  /* ---------- Section views ---------- */
+  .section-head{display:flex;align-items:center;gap:12px;padding:6px 22px 14px;max-width:1180px;width:100%;margin:0 auto}
+  .back-btn{display:inline-flex;align-items:center;gap:8px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;min-height:44px}
+  .back-btn:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px rgba(229,9,20,.5)}
+  .section-head h2{margin:0;font-size:22px;font-weight:900}
+  .section-head p{margin:0;color:var(--muted);font-size:13px}
+  .section-body{flex:1;padding:0 22px 26px;max-width:1180px;width:100%;margin:0 auto}
+
+  .cats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+  .cat-btn{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;min-height:44px}
+  .cat-btn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+  .cat-btn:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px rgba(229,9,20,.45)}
+
+  /* HiTV live poster grid */
+  .hitv-state{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--muted);font-size:15px;line-height:1.8;text-align:center}
+  .hitv-state .retry-btn{margin-top:10px;background:var(--red);color:#fff;border:0;border-radius:999px;padding:10px 22px;font-weight:800;font-size:14px;min-height:44px}
+  .hitv-state .retry-btn:focus-visible{outline:4px solid #fff;outline-offset:3px}
+  .poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:14px}
+  .poster-card{text-align:right;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0;color:var(--text);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .poster-card:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px rgba(14,165,165,.5);z-index:2}
+  .poster-card .p-img{position:relative;background:var(--surface2);aspect-ratio:2/3;overflow:hidden}
+  .poster-card img{width:100%;height:100%;object-fit:cover;display:block}
+  .poster-card .p-badge{position:absolute;top:8px;inset-inline-start:8px;background:rgba(14,165,165,.92);color:#fff;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px}
+  .poster-card .p-title{padding:9px 10px 11px;font-size:13.5px;font-weight:700;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .more-btn{display:block;margin:18px auto 0;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:12px 30px;font-weight:800;font-size:15px;min-height:48px}
+  .more-btn:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px rgba(229,9,20,.45)}
+
+  /* Detail overlay */
+  .detail-overlay{position:fixed;inset:0;background:rgba(4,4,8,.88);z-index:40;display:none;overflow-y:auto;padding:22px}
+  .detail-overlay.open{display:block}
+  .detail-card{max-width:980px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;gap:20px}
+  .detail-card .d-poster{width:190px;flex:none;border-radius:12px;overflow:hidden;background:var(--surface2);align-self:flex-start}
+  .detail-card .d-poster img{width:100%;display:block;aspect-ratio:2/3;object-fit:cover}
+  .detail-info{flex:1;min-width:0}
+  .detail-info h3{margin:0 0 8px;font-size:24px;font-weight:900;line-height:1.35}
+  .det-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .det-meta span{background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700;color:var(--muted)}
+  .det-meta span.rt{color:#fbbf24}
+  .det-intro{color:var(--muted);font-size:14px;line-height:1.8;margin:0 0 10px}
+  .det-note{font-size:13.5px;line-height:1.8;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px}
+  .detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .play-btn{background:var(--red);color:#fff;border:0;border-radius:999px;padding:12px 26px;font-weight:900;font-size:16px;min-height:50px;display:inline-flex;align-items:center;gap:9px}
+  .play-btn:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px rgba(229,9,20,.5)}
+  .ghost-btn{background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:12px 20px;font-weight:800;font-size:14px;min-height:50px}
+  .ghost-btn:focus-visible{outline:4px solid #fff;outline-offset:3px}
+  .eps-h{font-size:17px;font-weight:900;margin:16px 0 10px}
+  .eps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px}
+  .ep-btn{background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font-weight:800;font-size:14px;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .ep-btn:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px rgba(14,165,165,.5)}
+  .ep-btn .ep-q{font-size:11px;color:var(--muted);font-weight:700}
+  .ep-btn .ep-ar{font-size:11px;color:#34d399;font-weight:800}
+  @media (max-width:640px){ .detail-card{flex-direction:column} .detail-card .d-poster{width:130px} }
+
+  /* Cinemana frame */
+  .frame-wrap{position:relative;flex:1;margin:0 22px 22px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;min-height:420px}
+  .frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+  .frame-wrap iframe:focus-visible{outline:4px solid #fff;outline-offset:-4px}
+  .frame-bar{position:absolute;top:10px;inset-inline:10px;display:flex;justify-content:space-between;gap:10px;z-index:3;transition:opacity .35s ease}
+  .frame-bar.hidden{opacity:0;pointer-events:none}
+  .frame-bar .fb-btn{background:rgba(10,10,14,.88);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 16px;font-weight:800;font-size:13.5px;min-height:44px;backdrop-filter:blur(6px)}
+  .frame-bar .fb-btn:focus-visible{outline:4px solid #fff;outline-offset:2px}
+  .frame-fallback{padding:14px 22px 22px;max-width:1180px;margin:0 auto;width:100%;display:flex;gap:10px;flex-wrap:wrap}
+  .link-btn{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;text-decoration:none;font-weight:800;font-size:14px;padding:12px 18px;border-radius:999px;min-height:44px}
+  .link-btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+  .link-btn:focus-visible{outline:4px solid #fff;outline-offset:3px}
+
+  /* Player overlay */
+  .player-overlay{position:fixed;inset:0;background:#000;z-index:50;display:none}
+  .player-overlay.open{display:block}
+  .stage{position:absolute;inset:0;background:#000;overflow:hidden}
+  .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+  .stage.shorts video{width:min(100%,56.25dvh);inset-inline:0;margin-inline:auto}
+  .sub-overlay{position:absolute;inset-inline:0;bottom:15%;display:flex;justify-content:center;pointer-events:none;z-index:2;padding:0 16px}
+  .sub-overlay span{background:rgba(0,0,0,.62);color:#fff;font-weight:700;line-height:1.6;padding:5px 14px;border-radius:10px;text-align:center;max-width:min(860px,92%);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+  .player-top{position:absolute;top:0;inset-inline:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:linear-gradient(180deg, rgba(0,0,0,.78), transparent);transition:opacity .35s}
+  .player-top.hidden,.player-bottom.hidden{opacity:0;pointer-events:none}
+  .player-top b{color:#fff;font-size:17px}
+  .player-top .pbadge{color:#fff;font-size:12px;font-weight:700;background:rgba(229,9,20,.92);padding:3px 9px;border-radius:999px;margin-inline-start:8px}
+  .icon-btn{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#fff;font-size:20px;display:grid;place-items:center;flex:none}
+  .icon-btn:focus-visible{outline:4px solid #fff;outline-offset:2px}
+  .bigplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;width:88px;height:88px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:36px;display:grid;place-items:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  .bigplay:focus-visible{outline:4px solid #fff;outline-offset:3px}
+  .pload{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;color:#fff;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.25);padding:12px 22px;border-radius:999px;font-weight:800;font-size:15px}
+  .perr{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;color:#fff;background:rgba(120,10,16,.88);border:1px solid rgba(255,255,255,.3);padding:14px 22px;border-radius:14px;font-weight:700;font-size:15px;line-height:1.7;text-align:center;max-width:88%}
+  .player-bottom{position:absolute;bottom:0;inset-inline:0;z-index:3;padding:14px 18px 18px;background:linear-gradient(0deg, rgba(0,0,0,.82), transparent);transition:opacity .35s}
+  .seek-row{display:flex;align-items:center;gap:12px;color:#fff;font-size:13px;font-weight:700;direction:ltr}
+  .seek-row input[type="range"]{flex:1;accent-color:var(--red);height:32px;min-height:44px;cursor:pointer;background:transparent}
+  .seek-row input[type="range"]:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px}
+  .player-controls{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+  .pc-btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 16px;font-weight:800;font-size:13.5px;min-height:44px}
+  .pc-btn.on{background:var(--red);border-color:var(--red)}
+  .pc-btn:focus-visible{outline:4px solid #fff;outline-offset:2px}
+  .shorts-hint{position:absolute;top:76px;inset-inline-end:14px;z-index:3;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;transition:opacity .35s}
+  .shorts-hint.hidden{opacity:0;pointer-events:none}
+
+  footer{padding:0 22px 18px;text-align:center;color:var(--muted);font-size:12px}
+
+  /* ---------- TV target: 960x540, no scroll, overscan safe ---------- */
+  html[data-hatch-target="tv"] body{overflow:hidden}
+  html[data-hatch-target="tv"] .app{height:100dvh;min-height:0;overflow:hidden}
+  html[data-hatch-target="tv"] .topbar{padding:34px 64px 2px}
+  html[data-hatch-target="tv"] .brand-mark{width:40px;height:40px;font-size:24px}
+  html[data-hatch-target="tv"] .brand-text b{font-size:23px}
+  html[data-hatch-target="tv"] .card:focus-visible{transform:none}
+  html[data-hatch-target="tv"] .home-wrap{padding:4px 64px 34px;justify-content:center}
+  html[data-hatch-target="tv"] .home-title{font-size:27px}
+  html[data-hatch-target="tv"] .home-sub{font-size:14.5px;margin-bottom:16px}
+  html[data-hatch-target="tv"] .cards{gap:16px}
+  html[data-hatch-target="tv"] .card{min-height:196px}
+  html[data-hatch-target="tv"] .card-art{height:88px}
+  html[data-hatch-target="tv"] .remote-help{margin-top:14px}
+  html[data-hatch-target="tv"] footer{display:none}
+  html[data-hatch-target="tv"] .section-head{padding:30px 64px 10px}
+  html[data-hatch-target="tv"] .section-body{padding:0 64px 30px;overflow:hidden}
+  html[data-hatch-target="tv"] .frame-wrap{margin:0 64px 16px;min-height:0}
+  html[data-hatch-target="tv"] .frame-fallback{padding:8px 64px 30px}
+  html[data-hatch-target="tv"] .poster-grid{grid-template-columns:repeat(6,1fr);gap:10px}
+  html[data-hatch-target="tv"] .poster-card .p-img{aspect-ratio:auto;height:92px}
+  html[data-hatch-target="tv"] .poster-card .p-title{font-size:12px;padding:6px 8px 8px;-webkit-line-clamp:1}
+  html[data-hatch-target="tv"] #hitv-more{margin-top:10px;min-height:44px;padding:8px 26px}
+  html[data-hatch-target="tv"] .cats{margin-bottom:12px}
+  html[data-hatch-target="tv"] .detail-overlay{padding:34px 64px}
+  html[data-hatch-target="tv"] .eps-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+  html[data-hatch-target="tv"] button{min-height:48px}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">M</div>
+      <div class="brand-text"><b>MOVIES</b><span>TV &nbsp;•&nbsp; نسخة التلفزيون</span></div>
+    </div>
+    <div class="top-hint" aria-hidden="true">التحكم بالريموت: <b>الأسهم + OK</b> &nbsp;•&nbsp; <b>رجوع</b> للخلف</div>
+  </header>
+
+  <!-- HOME -->
+  <section class="view active" id="view-home" aria-label="الرئيسية">
+    <div class="home-wrap">
+      <h1 class="home-title">شنو تريد تشاهد اليوم؟</h1>
+      <p class="home-sub">اختر قسماً بالريموت أو باللمس. القسمان يفتحان داخل نفس الصفحة وبملء الشاشة على التلفزيون.</p>
+      <div class="cards">
+        <button class="card" id="card-hitv" data-accent="teal" data-open="hitv">
+          <div class="card-art card-art-hitv"><span class="badge">أفلام • مسلسلات • دراما قصيرة</span><span class="big">HiTV</span></div>
+          <div class="card-body">
+            <h2>قسم HiTV</h2>
+            <p>أفلام ومسلسلات أجنبية ودراما قصيرة عمودية من سيرفر HiTV مباشرة، تتصفّحها وتشغّلها بالريموت.</p>
+            <span class="card-cta"><i aria-hidden="true">▶</i> افتح HiTV</span>
+          </div>
+        </button>
+        <button class="card" id="card-cine" data-open="cinemana">
+          <div class="card-art card-art-cine"><span class="badge">يفتح الموقع مباشرة</span><span class="big">Cinemana</span></div>
+          <div class="card-body">
+            <h2>قسم سينمانا</h2>
+            <p>يفتح موقع سينمانا مباشرة داخل الصفحة بملء الشاشة، وتكدر تكبّر أي فيديو من مشغّل الموقع نفسه.</p>
+            <span class="card-cta"><i aria-hidden="true">▶</i> افتح سينمانا</span>
+          </div>
+        </button>
+      </div>
+      <div class="remote-help" aria-label="مساعدة الريموت">
+        <span class="key"><b>↑ ↓ ← →</b> تنقّل</span>
+        <span class="key"><b>OK / Enter</b> اختيار</span>
+        <span class="key"><b>Back / Esc</b> رجوع</span>
+        <span class="key"><b>F</b> ملء الشاشة</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- HITV (live from HiTV's own server) -->
+  <section class="view" id="view-hitv" aria-label="HiTV">
+    <div class="section-head">
+      <button class="back-btn" data-back>‹ رجوع للأقسام</button>
+      <div><h2>HiTV</h2><p>محتوى حقيقي من سيرفر HiTV — تصفّح بالأسهم، و OK للفتح</p></div>
+    </div>
+    <div class="section-body">
+      <div class="cats" id="hitv-cats" role="group" aria-label="أقسام HiTV"></div>
+      <div class="hitv-state" id="hitv-state">جارٍ جلب المحتوى من سيرفر HiTV…</div>
+      <div class="poster-grid" id="hitv-grid" hidden></div>
+      <button class="more-btn" id="hitv-more" hidden>عرض المزيد</button>
+    </div>
+  </section>
+
+  <!-- CINEMANA -->
+  <section class="view" id="view-cinemana" aria-label="سينمانا">
+    <div class="section-head">
+      <button class="back-btn" data-back>‹ رجوع للأقسام</button>
+      <div><h2>سينمانا</h2><p>الموقع يفتح مباشرة بالأسفل — التنقّل داخله بعناصر الموقع نفسه</p></div>
+    </div>
+    <div class="frame-wrap" id="frame-wrap">
+      <div class="frame-bar" id="frame-bar">
+        <button class="fb-btn" data-back>‹ رجوع للأقسام</button>
+        <button class="fb-btn" id="btn-fullscreen">⛶ ملء الشاشة</button>
+      </div>
+      <iframe id="cine-frame" title="موقع سينمانا" src="https://cinemana.shabakaty.cc/home" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>
+    </div>
+    <div class="frame-fallback">
+      <a class="link-btn" href="https://cinemana.shabakaty.cc/home" target="_blank" rel="noopener">افتح سينمانا في نافذة جديدة ↗</a>
+      <a class="link-btn ghost" href="https://cinemana.shabakaty.com/home" target="_blank" rel="noopener">الرابط البديل ↗</a>
+    </div>
+  </section>
+
+  <footer>MOVIES TV — نسخة تلفزيون نظيفة تعمل على متصفحات الشاشات الذكية والهاتف والحاسوب</footer>
+</div>
+
+<!-- DETAIL -->
+<div class="detail-overlay" id="detail" role="dialog" aria-modal="true" aria-label="تفاصيل العنوان">
+  <div class="detail-card">
+    <div class="d-poster"><img id="det-poster" alt="" /></div>
+    <div class="detail-info">
+      <h3 id="det-title">—</h3>
+      <div class="det-meta" id="det-meta"></div>
+      <p class="det-intro" id="det-intro"></p>
+      <p class="det-note" id="det-note">جارٍ جلب التفاصيل من سيرفر HiTV…</p>
+      <div class="detail-actions">
+        <button class="play-btn" id="det-play">▶ <span id="det-play-t">تشغيل</span></button>
+        <button class="ghost-btn" id="det-close">✕ إغلاق</button>
+      </div>
+      <h4 class="eps-h" id="eps-h" hidden>الحلقات</h4>
+      <div class="eps-grid" id="eps"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYER -->
+<div class="player-overlay" id="player" role="dialog" aria-modal="true" aria-label="المشغّل">
+  <div class="stage" id="stage">
+    <video id="video" playsinline preload="metadata"></video>
+    <div class="sub-overlay" id="sub-overlay" hidden><span id="sub-txt"></span></div>
+    <div class="player-top" id="player-top">
+      <div><b id="player-title">—</b><span class="pbadge" id="player-badge" style="display:none">ترجمة عربية</span></div>
+      <button class="icon-btn" id="player-close" aria-label="إغلاق المشغّل">✕</button>
+    </div>
+    <div class="shorts-hint" id="shorts-hint" hidden>↑↓ المقطع السابق / التالي • OK تشغيل / إيقاف</div>
+    <button class="bigplay" id="bigplay" aria-label="تشغيل" hidden>▶</button>
+    <div class="pload" id="pload" hidden>جارٍ تحميل البث…</div>
+    <div class="perr" id="perr" hidden></div>
+    <div class="player-bottom" id="player-bottom">
+      <div class="seek-row">
+        <span id="cur">0:00</span>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="شريط التقدم" />
+        <span id="dur">0:00</span>
+      </div>
+      <div class="player-controls">
+        <button class="pc-btn" id="pc-play">⏸ إيقاف مؤقت</button>
+        <button class="pc-btn" id="pc-prev">⏮ السابق</button>
+        <button class="pc-btn" id="pc-next">التالي ⏭</button>
+        <button class="pc-btn on" id="pc-sub">الترجمة: عربية ✓</button>
+        <button class="pc-btn" id="pc-size">حجم الترجمة: متوسط</button>
+        <button class="pc-btn" id="pc-quality" hidden>الجودة: تلقائية</button>
+        <button class="pc-btn" id="pc-fs">⛶ ملء الشاشة</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+/* HiTV client crypto — pure JS port of the verified Python signing client.
+   AES-128-ECB/PKCS7, MD5, SHA-256, HMAC-SHA256, RSA-1024 PKCS1v1.5 (BigInt). */
+(function (global) {
+  "use strict";
+
+  /* ---------- UTF-8 ---------- */
+  function utf8Encode(str) {
+    var out = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) { out.push(0xc0 | (c >> 6), 0x80 | (c & 63)); }
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {
+        var cp = 0x10000 + ((c - 0xd800) << 10) + (str.charCodeAt(++i) - 0xdc00);
+        out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+      } else { out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+    }
+    return out;
+  }
+  function utf8Decode(bytes) {
+    var out = "", i = 0;
+    while (i < bytes.length) {
+      var b = bytes[i];
+      if (b < 0x80) { out += String.fromCharCode(b); i += 1; }
+      else if (b < 0xe0) { out += String.fromCharCode(((b & 31) << 6) | (bytes[i + 1] & 63)); i += 2; }
+      else if (b < 0xf0) { out += String.fromCharCode(((b & 15) << 12) | ((bytes[i + 1] & 63) << 6) | (bytes[i + 2] & 63)); i += 3; }
+      else {
+        var cp = ((b & 7) << 18) | ((bytes[i + 1] & 63) << 12) | ((bytes[i + 2] & 63) << 6) | (bytes[i + 3] & 63);
+        cp -= 0x10000;
+        out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 1023));
+        i += 4;
+      }
+    }
+    return out;
+  }
+
+  /* ---------- Base64 ---------- */
+  var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  function b64Encode(bytes) {
+    var out = "", i;
+    for (i = 0; i < bytes.length; i += 3) {
+      var a = bytes[i], b = i + 1 < bytes.length ? bytes[i + 1] : 0, c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+      out += B64[a >> 2] + B64[((a & 3) << 4) | (b >> 4)];
+      out += i + 1 < bytes.length ? B64[((b & 15) << 2) | (c >> 6)] : "=";
+      out += i + 2 < bytes.length ? B64[c & 63] : "=";
+    }
+    return out;
+  }
+  function b64Decode(str) {
+    var out = [], i, v = 0, bits = 0;
+    str = String(str).replace(/[^A-Za-z0-9+/=]/g, "");
+    for (i = 0; i < str.length; i++) {
+      var ch = str[i];
+      if (ch === "=") break;
+      v = (v << 6) | B64.indexOf(ch); bits += 6;
+      if (bits >= 8) { bits -= 8; out.push((v >> bits) & 255); }
+    }
+    return out;
+  }
+  function hexOf(bytes) { return bytes.map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+
+  /* ---------- AES-128 (ECB, PKCS7) ---------- */
+  var SBOX = null, INV_SBOX = null;
+  function gfMul(a, b) { var p = 0; while (b) { if (b & 1) p ^= a; var hi = a & 128; a = (a << 1) & 255; if (hi) a ^= 0x1b; b >>= 1; } return p; }
+  function buildSboxes() {
+    if (SBOX) return;
+    SBOX = []; INV_SBOX = [];
+    var inv = [0];
+    for (var i = 1; i < 256; i++) { for (var j = 1; j < 256; j++) { if (gfMul(i, j) === 1) { inv[i] = j; break; } } }
+    function rotl(x, n) { return ((x << n) | (x >> (8 - n))) & 255; }
+    for (var k = 0; k < 256; k++) {
+      var s = inv[k] ^ rotl(inv[k], 1) ^ rotl(inv[k], 2) ^ rotl(inv[k], 3) ^ rotl(inv[k], 4) ^ 0x63;
+      SBOX[k] = s; INV_SBOX[s] = k;
+    }
+  }
+  function aesKeyExpand(key) {
+    buildSboxes();
+    var w = key.slice(), rcon = 1;
+    while (w.length < 176) {
+      var t = w.slice(w.length - 4);
+      if (w.length % 16 === 0) {
+        t = [SBOX[t[1]] ^ rcon, SBOX[t[2]], SBOX[t[3]], SBOX[t[0]]];
+        rcon = gfMul(rcon, 2);
+      }
+      for (var i = 0; i < 4; i++) w.push(w[w.length - 16] ^ t[i]);
+    }
+    return w;
+  }
+  function aesEncryptBlock(w, inp) {
+    var s = inp.slice(), r;
+    function addKey(round) { for (var i = 0; i < 16; i++) s[i] ^= w[round * 16 + i]; }
+    function sub() { for (var i = 0; i < 16; i++) s[i] = SBOX[s[i]]; }
+    function shift() { var tmp = s.slice(); for (var rr = 0; rr < 4; rr++) for (var cc = 0; cc < 4; cc++) s[cc * 4 + rr] = tmp[((cc + rr) % 4) * 4 + rr]; }
+    function mix() { for (var c = 0; c < 4; c++) { var a0 = s[c * 4], a1 = s[c * 4 + 1], a2 = s[c * 4 + 2], a3 = s[c * 4 + 3];
+      s[c * 4] = gfMul(a0, 2) ^ gfMul(a1, 3) ^ a2 ^ a3;
+      s[c * 4 + 1] = a0 ^ gfMul(a1, 2) ^ gfMul(a2, 3) ^ a3;
+      s[c * 4 + 2] = a0 ^ a1 ^ gfMul(a2, 2) ^ gfMul(a3, 3);
+      s[c * 4 + 3] = gfMul(a0, 3) ^ a1 ^ a2 ^ gfMul(a3, 2); } }
+    addKey(0);
+    for (r = 1; r < 10; r++) { sub(); shift(); mix(); addKey(r); }
+    sub(); shift(); addKey(10);
+    return s;
+  }
+  function aesDecryptBlock(w, inp) {
+    var s = inp.slice(), r;
+    function addKey(round) { for (var i = 0; i < 16; i++) s[i] ^= w[round * 16 + i]; }
+    function invSub() { for (var i = 0; i < 16; i++) s[i] = INV_SBOX[s[i]]; }
+    function invShift() { var tmp = s.slice(); for (var rr = 0; rr < 4; rr++) for (var cc = 0; cc < 4; cc++) s[cc * 4 + rr] = tmp[((cc - rr + 4) % 4) * 4 + rr]; }
+    function invMix() { for (var c = 0; c < 4; c++) { var a0 = s[c * 4], a1 = s[c * 4 + 1], a2 = s[c * 4 + 2], a3 = s[c * 4 + 3];
+      s[c * 4] = gfMul(a0, 14) ^ gfMul(a1, 11) ^ gfMul(a2, 13) ^ gfMul(a3, 9);
+      s[c * 4 + 1] = gfMul(a0, 9) ^ gfMul(a1, 14) ^ gfMul(a2, 11) ^ gfMul(a3, 13);
+      s[c * 4 + 2] = gfMul(a0, 13) ^ gfMul(a1, 9) ^ gfMul(a2, 14) ^ gfMul(a3, 11);
+      s[c * 4 + 3] = gfMul(a0, 11) ^ gfMul(a1, 13) ^ gfMul(a2, 9) ^ gfMul(a3, 14); } }
+    addKey(10);
+    for (r = 9; r >= 1; r--) { invShift(); invSub(); addKey(r); invMix(); }
+    invShift(); invSub(); addKey(0);
+    return s;
+  }
+  function aesEcbEncryptB64(plainStr, keyStr) {
+    var data = utf8Encode(plainStr), w = aesKeyExpand(utf8Encode(keyStr)), out = [];
+    var pad = 16 - (data.length % 16);
+    for (var i = 0; i < pad; i++) data.push(pad);
+    for (var off = 0; off < data.length; off += 16) out = out.concat(aesEncryptBlock(w, data.slice(off, off + 16)));
+    return b64Encode(out);
+  }
+  function aesEcbDecryptB64(b64, keyStr) {
+    var data = b64Decode(b64), w = aesKeyExpand(utf8Encode(keyStr)), out = [];
+    for (var off = 0; off < data.length; off += 16) out = out.concat(aesDecryptBlock(w, data.slice(off, off + 16)));
+    var pad = out[out.length - 1];
+    if (pad > 0 && pad <= 16) out = out.slice(0, out.length - pad);
+    return utf8Decode(out);
+  }
+
+  /* ---------- MD5 ---------- */
+  var MD5_S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+               5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+               4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+               6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+  var MD5_K = [];
+  for (var mi = 0; mi < 64; mi++) MD5_K.push(Math.floor(Math.abs(Math.sin(mi + 1)) * 4294967296));
+  function md5Hex(str) {
+    var msg = utf8Encode(str), bitLen = msg.length * 8;
+    msg.push(128);
+    while (msg.length % 64 !== 56) msg.push(0);
+    for (var i = 0; i < 8; i++) msg.push(Math.floor(bitLen / Math.pow(2, 8 * i)) % 256);
+    var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+    for (var off = 0; off < msg.length; off += 64) {
+      var M = [];
+      for (var j = 0; j < 16; j++) M.push(msg[off + j * 4] | (msg[off + j * 4 + 1] << 8) | (msg[off + j * 4 + 2] << 16) | (msg[off + j * 4 + 3] << 24));
+      var A = a0, B = b0, C = c0, D = d0;
+      for (var k = 0; k < 64; k++) {
+        var F, g;
+        if (k < 16) { F = (B & C) | (~B & D); g = k; }
+        else if (k < 32) { F = (D & B) | (~D & C); g = (5 * k + 1) % 16; }
+        else if (k < 48) { F = B ^ C ^ D; g = (3 * k + 5) % 16; }
+        else { F = C ^ (B | ~D); g = (7 * k) % 16; }
+        var tmp = D; D = C; C = B;
+        var sum = (A + F + MD5_K[k] + M[g]) | 0;
+        var rot = ((sum << MD5_S[k]) | (sum >>> (32 - MD5_S[k])));
+        B = (B + rot) | 0; A = tmp;
+      }
+      a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+    }
+    function le(x) { var s = ""; for (var i = 0; i < 4; i++) s += ("0" + ((x >> (8 * i)) & 255).toString(16)).slice(-2); return s; }
+    return le(a0) + le(b0) + le(c0) + le(d0);
+  }
+
+  /* ---------- SHA-256 / HMAC ---------- */
+  function primes(n) { var ps = [], c = 2; while (ps.length < n) { var ok = true; for (var i = 0; i < ps.length && ps[i] * ps[i] <= c; i++) if (c % ps[i] === 0) { ok = false; break; } if (ok) ps.push(c); c++; } return ps; }
+  var SHA_H = [], SHA_K = [];
+  (function () {
+    var ps = primes(64);
+    for (var i = 0; i < 8; i++) { var f = Math.sqrt(ps[i]) % 1; SHA_H.push(Math.floor(f * 4294967296)); }
+    for (var j = 0; j < 64; j++) { var f2 = Math.pow(ps[j], 1 / 3) % 1; SHA_K.push(Math.floor(f2 * 4294967296)); }
+  })();
+  function sha256Bytes(msgBytes) {
+    var msg = msgBytes.slice(), bitLen = msg.length * 8;
+    msg.push(128);
+    while (msg.length % 64 !== 56) msg.push(0);
+    for (var i = 7; i >= 0; i--) msg.push(Math.floor(bitLen / Math.pow(2, 8 * i)) % 256);
+    var H = SHA_H.slice();
+    function rr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (var off = 0; off < msg.length; off += 64) {
+      var W = [];
+      for (var t = 0; t < 16; t++) W.push(((msg[off + t * 4] << 24) | (msg[off + t * 4 + 1] << 16) | (msg[off + t * 4 + 2] << 8) | msg[off + t * 4 + 3]) | 0);
+      for (t = 16; t < 64; t++) {
+        var s0 = rr(W[t - 15], 7) ^ rr(W[t - 15], 18) ^ (W[t - 15] >>> 3);
+        var s1 = rr(W[t - 2], 17) ^ rr(W[t - 2], 19) ^ (W[t - 2] >>> 10);
+        W.push((W[t - 16] + s0 + W[t - 7] + s1) | 0);
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + SHA_K[t] + W[t]) | 0;
+        var S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = [];
+    for (var q = 0; q < 8; q++) for (var z = 3; z >= 0; z--) out.push((H[q] >> (8 * z)) & 255);
+    return out;
+  }
+  function sha256Hex(str) { return hexOf(sha256Bytes(utf8Encode(str))); }
+  function hmacSha256Hex(keyStr, msgStr) {
+    var key = utf8Encode(keyStr);
+    if (key.length > 64) key = sha256Bytes(key);
+    while (key.length < 64) key.push(0);
+    var msg = utf8Encode(msgStr);
+    var inner = sha256Bytes(key.map(function (b) { return b ^ 0x36; }).concat(msg));
+    var outer = sha256Bytes(key.map(function (b) { return b ^ 0x5c; }).concat(inner));
+    return hexOf(outer);
+  }
+
+  /* ---------- RSA-1024 PKCS#1 v1.5 ---------- */
+  var RSA_N = BigInt("0x8EEA8E4128F9E32CCDEAACB11D84854D83DAF2704EBFD9A4F1119C8DD1632584C8146C24FAAF68B39EDEAF32C7BB1E9FAFE5A83D91F3C31EE96C2BD0E36475636237C77D9246DE5D508361671B7F7A12AE55684DB2F3D26342FD90270538EB4C75525DA7A35AA7E5A1A2DCE6E881DB055286224104729905C5D91961F690D475");
+  var RSA_E = 65537n;
+  function modPow(base, exp, mod) {
+    var r = 1n; base %= mod;
+    while (exp > 0n) { if (exp & 1n) r = (r * base) % mod; base = (base * base) % mod; exp >>= 1n; }
+    return r;
+  }
+  function rsaEncryptB64(plainStr) {
+    var data = utf8Encode(plainStr), k = 128;
+    var psLen = k - data.length - 3, ps = [];
+    while (ps.length < psLen) { var b = Math.floor(Math.random() * 255) + 1; ps.push(b); }
+    var em = [0, 2].concat(ps, [0], data);
+    var m = 0n;
+    for (var i = 0; i < em.length; i++) m = (m << 8n) | BigInt(em[i]);
+    var c = modPow(m, RSA_E, RSA_N);
+    var out = [];
+    for (var j = k - 1; j >= 0; j--) { out.unshift(Number(c & 255n)); c >>= 8n; }
+    return b64Encode(out);
+  }
+
+  /* ---------- Signing (port of hitv_lib) ---------- */
+  var UDID = "A1B2C3D4-E5F6-4A7B-8C9D-E0F1A2B3C4D5";
+  var MCODE = "M1N2O3P4-Q5R6-4S7T-8U9V-W0X1Y2Z3A4B5";
+  var CHARSET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  function randKey(n) { var s = ""; for (var i = 0; i < n; i++) s += CHARSET[Math.floor(Math.random() * CHARSET.length)]; return s; }
+  var VFDITK = aesEcbEncryptB64(UDID, randKey(16));
+  function pctEncode(s) {
+    return encodeURIComponent(s).replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29");
+  }
+  function canonical(params) {
+    var out = "";
+    var keys = Object.keys(params).sort();
+    for (var i = 0; i < keys.length; i++) out += canonVal(params[keys[i]]);
+    return out;
+  }
+  function canonVal(v) {
+    if (v === null || v === undefined) return "";
+    if (typeof v === "boolean") return v ? "true" : "false";
+    if (Array.isArray(v)) { var s = ""; for (var i = 0; i < v.length; i++) s += canonVal(v[i]); return s; }
+    if (typeof v === "object") return canonical(v);
+    return String(v);
+  }
+  function buildSigned(params) {
+    var K = randKey(16);
+    var t = String(Date.now());
+    var sq = {};
+    Object.keys(params).forEach(function (k) { sq[k] = params[k]; });
+    sq.timestamp = t;
+    var C = aesEcbEncryptB64(pctEncode(canonical(sq) + t), K);
+    var headers = {
+      "type2": "ios_tvs", "vcode": "122", "token": "", "udid": UDID, "language": "en",
+      "mcode": MCODE, "timezone": "GMT+3", "type1": "false",
+      "key1": rsaEncryptB64(K), "sign": md5Hex(C), "time": t, "userType": hmacSha256Hex(K, VFDITK)
+    };
+    return { K: K, headers: headers, signedParams: sq };
+  }
+
+  global.HitvCrypto = {
+    utf8Encode: utf8Encode, utf8Decode: utf8Decode, b64Encode: b64Encode, b64Decode: b64Decode,
+    aesEcbEncryptB64: aesEcbEncryptB64, aesEcbDecryptB64: aesEcbDecryptB64,
+    md5Hex: md5Hex, sha256Hex: sha256Hex, hmacSha256Hex: hmacSha256Hex,
+    rsaEncryptB64: rsaEncryptB64, randKey: randKey, pctEncode: pctEncode, canonical: canonical,
+    buildSigned: buildSigned, UDID: UDID, MCODE: MCODE
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+(function(){
+  "use strict";
+  var HC = window.HitvCrypto;
+  var API = "https://app-api.tvshowtime.site/";
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+  function fmtTime(sec){
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    sec = Math.floor(sec);
+    var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+    return (h > 0 ? h + ":" + ("0"+m).slice(-2) : m) + ":" + ("0"+s).slice(-2);
+  }
+
+  /* ================= Views & focus ================= */
+  var views = { home: $("view-home"), hitv: $("view-hitv"), cinemana: $("view-cinemana") };
+  var current = "home";
+  var lastFocus = { home: null, hitv: null, cinemana: null };
+  var player = $("player"), detail = $("detail");
+  function playerOpen(){ return player.classList.contains("open"); }
+  function detailOpen(){ return detail.classList.contains("open"); }
+  function focusablesIn(scope){
+    return Array.prototype.slice.call(scope.querySelectorAll('button, a[href], input[type="range"], iframe, [tabindex]')).filter(function(el){
+      return !el.disabled && el.offsetParent !== null || el === document.activeElement;
+    }).filter(function(el){ return el.getClientRects().length > 0 || el === document.activeElement; });
+  }
+  function currentScope(){
+    if (playerOpen()) return player;
+    if (detailOpen()) return detail;
+    return views[current];
+  }
+  function showView(name){
+    if (views[current]) lastFocus[current] = document.activeElement;
+    Object.keys(views).forEach(function(k){ views[k].classList.toggle("active", k===name); });
+    current = name;
+    var list = focusablesIn(views[name]);
+    var target = lastFocus[name];
+    var el = (target && views[name].contains(target)) ? target : null;
+    if (!el && name === "hitv") el = views.hitv.querySelector(".cat-btn") || views.hitv.querySelector(".poster-card");
+    if (!el) el = list[0];
+    if (el) setTimeout(function(){ el.focus({preventScroll:true}); }, 30);
+    if (name === "cinemana") pokeFrameBar();
+    if (name === "hitv") initHitv();
+  }
+  document.querySelectorAll("[data-open]").forEach(function(btn){
+    btn.addEventListener("click", function(){ showView(btn.getAttribute("data-open")); });
+  });
+  document.querySelectorAll("[data-back]").forEach(function(btn){
+    btn.addEventListener("click", function(){ backStep(); });
+  });
+  function backStep(){
+    if (playerOpen()){ closePlayer(); return; }
+    if (detailOpen()){ closeDetail(); return; }
+    if (current !== "home") showView("home");
+  }
+
+  /* ================= HiTV signed transport =================
+     Same verified signing scheme as the user's working builds,
+     each attempt signed fresh with a new per-request key.
+     Connection chain (same as the approved phone app): direct to
+     HiTV's server first, then the corsproxy.link relay, then
+     codetabs as a last resort — the browser alone cannot reach
+     HiTV's server because it sends no CORS headers. */
+  function hitvRoutes(url){
+    return [
+      url,
+      "https://corsproxy.link/?url=" + encodeURIComponent(url),
+      "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url)
+    ];
+  }
+  function hitvApi(method, endpoint, params){
+    function attempt(i){
+      var s = HC.buildSigned(params || {});
+      var url = API + endpoint;
+      var headers = {};
+      Object.keys(s.headers).forEach(function(k){ headers[k] = s.headers[k]; });
+      var opts = { method: method, headers: headers };
+      if (method === "GET"){
+        var qs = Object.keys(s.signedParams).map(function(k){
+          var v = s.signedParams[k];
+          return encodeURIComponent(k) + "=" + encodeURIComponent(typeof v === "object" ? JSON.stringify(v) : String(v));
+        }).join("&");
+        url += "?" + qs;
+      } else {
+        headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(s.signedParams);
+      }
+      var routes = hitvRoutes(url);
+      var ctrl = null, timer = null;
+      if (typeof AbortController !== "undefined"){
+        ctrl = new AbortController(); opts.signal = ctrl.signal;
+        timer = setTimeout(function(){ ctrl.abort(); }, 15000);
+      }
+      return fetch(routes[i], opts).then(function(r){
+        if (timer) clearTimeout(timer);
+        return r.json();
+      }).then(function(j){
+        if (!j || j.code !== "00000") throw new Error((j && j.msg) || "server");
+        var d = j.data;
+        if (typeof d === "string") d = JSON.parse(HC.aesEcbDecryptB64(d, s.K));
+        return d;
+      }).catch(function(e){
+        if (timer) clearTimeout(timer);
+        if (i + 1 < routes.length) return attempt(i + 1);
+        throw e;
+      });
+    }
+    return attempt(0);
+  }
+  function hitvFetchText(url){
+    var routes = hitvRoutes(url);
+    function attempt(i){
+      var ctrl = null, timer = null;
+      var o = { method: "GET", headers: {} };
+      if (typeof AbortController !== "undefined"){
+        ctrl = new AbortController(); o.signal = ctrl.signal;
+        timer = setTimeout(function(){ ctrl.abort(); }, 12000);
+      }
+      return fetch(routes[i], o).then(function(r){
+        if (timer) clearTimeout(timer);
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.text();
+      }).catch(function(e){
+        if (timer) clearTimeout(timer);
+        if (i + 1 < routes.length) return attempt(i + 1);
+        throw e;
+      });
+    }
+    return attempt(0);
+  }
+  function norm(it){
+    return {
+      id: String(it.id != null ? it.id : (it.contentId != null ? it.contentId : (it.filmId != null ? it.filmId : ""))),
+      title: it.title || it.filmName || it.name || "",
+      poster: it.filmVerticalUrl || it.filmVertUrl || it.coverVerticalUrl || it.filmCover || "",
+      subType: it.subType || "",
+      filmType: it.filmType != null ? String(it.filmType) : "",
+      orderScore: it.orderScore || ""
+    };
+  }
+  function getList(cond, orderScore, size){
+    return hitvApi("POST", "filter/getList", {
+      size: size || 18, orderScore: orderScore || "", orderParam: "count",
+      licenseTageIds: [], conditionParams: cond || ""
+    }).then(function(d){ return ((d && d.queryResultList) || []).map(norm); });
+  }
+
+  /* ================= Arabic subtitles (from HiTV's own files) ================= */
+  function pickArSub(list){
+    if (!list || !list.length) return "";
+    var firstAny = "", firstNoLang = "";
+    for (var i = 0; i < list.length; i++){
+      var s = list[i] || {};
+      if (typeof s !== "object") continue;
+      var url = s.subtitlingUrl || s.subUrl || s.url || s.fileUrl || s.file || s.src || s.path || s.link || "";
+      if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) continue;
+      if (!firstAny) firstAny = url;
+      var lang = "";
+      ["languageAbbr","langAbbr","languageCode","lang","language","name","title","desc","description"].forEach(function(k){
+        if (!lang && s[k]) lang = String(s[k]);
+      });
+      if (/^(ar|ara|arabic)\b/i.test(lang) || /arab|عرب/i.test(lang) || /_ar[._]|[-./]ar\.(srt|vtt)(\?|$)/i.test(url)) return url;
+      if (!lang && !firstNoLang) firstNoLang = url;
+    }
+    return firstNoLang || (list.length === 1 ? firstAny : "");
+  }
+  function deepArSub(obj, depth){
+    if (!obj || typeof obj !== "object" || (depth || 0) > 4) return "";
+    if (Array.isArray(obj)){
+      var direct = pickArSub(obj);
+      if (direct) return direct;
+      for (var i = 0; i < obj.length; i++){ var r = deepArSub(obj[i], (depth || 0) + 1); if (r) return r; }
+      return "";
+    }
+    var keys = Object.keys(obj), j, u;
+    for (j = 0; j < keys.length; j++){
+      if (/sub|capt/i.test(keys[j])){ u = deepArSub(obj[keys[j]], (depth || 0) + 1); if (u) return u; }
+    }
+    for (j = 0; j < keys.length; j++){
+      if (!/sub|capt/i.test(keys[j])){ u = deepArSub(obj[keys[j]], (depth || 0) + 1); if (u) return u; }
+    }
+    return "";
+  }
+  function tsec(str){
+    var m = /(\d+)[:](\d+)[:](\d+)[.,](\d+)/.exec(str || "");
+    if (!m) return 0;
+    return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000;
+  }
+  function parseSrt(text){
+    var out = [];
+    if (!text) return out;
+    var lines = String(text).replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+    var cur = null;
+    function flush(){ if (cur && cur.text) out.push(cur); cur = null; }
+    lines.forEach(function(line){
+      var t = line.trim();
+      if (t.indexOf("-->") >= 0){
+        flush();
+        var parts = t.split("-->");
+        cur = { start: tsec(parts[0]), end: tsec(parts[1]), text: "" };
+      } else if (cur){
+        if (!t) flush();
+        else if (!/^\d+$/.test(t)){
+          var clean = t.replace(/<[^>]+>/g, "").trim();
+          if (clean) cur.text = (cur.text ? cur.text + " " : "") + clean;
+        }
+      }
+    });
+    flush();
+    return out.filter(function(c){ return c.end > c.start && !!c.text; });
+  }
+  function fetchCues(urls){
+    var list = (urls || []).filter(function(u, i, a){ return !!u && a.indexOf(u) === i; });
+    function attempt(i){
+      if (i >= list.length) return Promise.reject(new Error("no subtitle"));
+      return hitvFetchText(list[i]).then(function(t){
+        var parsed = parseSrt(t);
+        if (!parsed.length) throw new Error("empty");
+        return parsed;
+      }).catch(function(){ return attempt(i + 1); });
+    }
+    return attempt(0);
+  }
+  function extractEpisodes(d){
+    var lists = [];
+    (function walk(o, depth){
+      if (!o || typeof o !== "object" || depth > 3) return;
+      if (Array.isArray(o)){
+        if (o.length && o.every(function(e){ return e && typeof e === "object" && (e.epsdID != null || e.episodeId != null || (e.id != null && (e.seriesNo != null || e.seriesNumber != null || e.epNo != null))); })) lists.push(o);
+        o.forEach(function(e){ walk(e, depth + 1); });
+        return;
+      }
+      Object.keys(o).forEach(function(k){ walk(o[k], depth + 1); });
+    })(d, 0);
+    if (!lists.length) return [];
+    return lists[0].map(function(e){
+      return { id: String(e.epsdID != null ? e.epsdID : (e.episodeId != null ? e.episodeId : e.id)),
+               seriesNo: e.seriesNo != null ? e.seriesNo : (e.seriesNumber != null ? e.seriesNumber : (e.epNo != null ? e.epNo : "")), obj: e };
+    });
+  }
+  function decodeHtml(s){
+    if (!s) return "";
+    var t = document.createElement("textarea");
+    t.innerHTML = String(s);
+    return t.value;
+  }
+
+  /* ================= HiTV browse ================= */
+  var GROUP_LABELS = { "ALL": "الكل", "TV Series": "مسلسلات", "Shorts": "دراما قصيرة", "Movie": "أفلام", "Anime": "أنمي", "Variety Show": "منوعات", "Talk Show": "برامج حوارية", "Documentary": "وثائقي" };
+  var isTV = document.documentElement.getAttribute("data-hatch-target") === "tv";
+  var PAGE_SIZE = isTV ? 12 : 18;
+  var groups = [], activeGroup = 0, hitvStarted = false;
+  var gridItems = [], gridCond = "", gridBusy = false, gridDone = false;
+  var stateEl = $("hitv-state"), gridEl = $("hitv-grid"), moreBtn = $("hitv-more"), catsEl = $("hitv-cats");
+
+  function setState(html, retryFn){
+    stateEl.hidden = false;
+    stateEl.innerHTML = html + (retryFn ? '<br><button class="retry-btn" id="hitv-retry">حاول مجدداً</button>' : "");
+    if (retryFn){
+      var b = $("hitv-retry");
+      b.addEventListener("click", retryFn);
+      setTimeout(function(){ b.focus({preventScroll:true}); }, 30);
+    }
+  }
+  function renderCats(){
+    catsEl.innerHTML = groups.map(function(g, i){
+      return '<button class="cat-btn" aria-pressed="' + (i === activeGroup ? "true" : "false") + '" data-i="' + i + '">' + esc(GROUP_LABELS[g.title] || g.title) + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(catsEl.querySelectorAll(".cat-btn"), function(b){
+      b.addEventListener("click", function(){
+        activeGroup = parseInt(b.getAttribute("data-i"), 10);
+        renderCats();
+        loadGrid(groups[activeGroup].conditionParams, false);
+      });
+    });
+  }
+  function cardHTML(it){
+    return '<button class="poster-card" data-id="' + esc(it.id) + '">' +
+      '<span class="p-img">' + (it.poster ? '<img loading="lazy" src="' + esc(it.poster) + '" alt="' + esc(it.title) + '" onerror="this.style.visibility=\'hidden\'" />' : "") +
+      (it.subType === "MINISERIES" ? '<span class="p-badge">دراما قصيرة</span>' : "") + "</span>" +
+      '<span class="p-title">' + esc(it.title) + "</span></button>";
+  }
+  function bindCards(fromIdx){
+    var cards = gridEl.querySelectorAll(".poster-card");
+    for (var i = fromIdx; i < cards.length; i++){
+      (function(b){
+        b.addEventListener("click", function(){
+          var it = gridItems.filter(function(x){ return String(x.id) === b.getAttribute("data-id"); })[0];
+          if (it) openDetail(it, b);
+        });
+      })(cards[i]);
+    }
+  }
+  function loadGrid(cond, append){
+    if (gridBusy) return;
+    gridBusy = true;
+    if (!append){
+      gridCond = cond; gridItems = []; gridDone = false;
+      gridEl.innerHTML = ""; gridEl.hidden = true; moreBtn.hidden = true;
+      setState("جارٍ جلب المحتوى من سيرفر HiTV…");
+    } else {
+      moreBtn.textContent = "جارٍ التحميل…";
+    }
+    var cursor = append && gridItems.length ? (gridItems[gridItems.length - 1].orderScore || "") : "";
+    getList(cond, cursor, PAGE_SIZE).then(function(items){
+      gridBusy = false;
+      moreBtn.textContent = "عرض المزيد";
+      if (!append && !items.length){
+        setState("لا توجد عناصر لعرضها في هذا القسم حالياً.", function(){ loadGrid(cond, false); });
+        return;
+      }
+      if (!items.length){ gridDone = true; moreBtn.hidden = true; return; }
+      stateEl.hidden = true;
+      gridEl.hidden = false;
+      /* On TV the grid never scrolls: "more" turns the page instead of
+         appending, so every title stays reachable by remote alone. */
+      var start = 0;
+      if (append && !isTV){ start = gridEl.children.length; gridItems = gridItems.concat(items); }
+      else { gridEl.innerHTML = ""; gridItems = items.slice(); }
+      gridEl.insertAdjacentHTML("beforeend", items.map(cardHTML).join(""));
+      bindCards(start);
+      moreBtn.hidden = items.length < PAGE_SIZE;
+      if (append){
+        var first = gridEl.children[isTV ? 0 : start];
+        if (first) first.focus({preventScroll:false});
+      }
+    }).catch(function(){
+      gridBusy = false;
+      moreBtn.textContent = "عرض المزيد";
+      if (!append) setState("تعذّر الاتصال بسيرفر HiTV. تحقق من الإنترنت وحاول مجدداً.", function(){ loadGrid(cond, false); });
+      else moreBtn.hidden = false;
+    });
+  }
+  moreBtn.addEventListener("click", function(){ loadGrid(gridCond, true); });
+  function initHitv(){
+    if (hitvStarted) return;
+    hitvStarted = true;
+    setState("جارٍ جلب المحتوى من سيرفر HiTV…");
+    hitvApi("GET", "filter/option/getList", {}).then(function(d){
+      groups = (d || []).filter(function(g){ return g && g.conditionParams; });
+      if (!groups.length) throw new Error("empty");
+      activeGroup = 0;
+      renderCats();
+      loadGrid(groups[0].conditionParams, false);
+    }).catch(function(){
+      hitvStarted = false;
+      setState("تعذّر الاتصال بسيرفر HiTV. تحقق من الإنترنت وحاول مجدداً.", function(){ initHitv(); });
+    });
+  }
+
+  /* ================= Detail ================= */
+  var detailData = null, lastCard = null;
+  function openDetail(item, cardEl){
+    lastCard = cardEl || null;
+    detailData = { item: item, eps: [], isShort: item.subType === "MINISERIES" };
+    detail.classList.add("open");
+    $("det-poster").src = item.poster || "";
+    $("det-title").textContent = item.title || "";
+    $("det-meta").innerHTML = "";
+    $("det-intro").textContent = "";
+    $("det-note").textContent = "جارٍ جلب التفاصيل من سيرفر HiTV…";
+    $("det-play-t").textContent = "تشغيل";
+    $("eps-h").hidden = true;
+    $("eps").innerHTML = "";
+    setTimeout(function(){ $("det-play").focus({preventScroll:true}); }, 30);
+    if (detailData.isShort){
+      hitvApi("GET", "miniSeries/getDetailInfo", { shortsId: item.id }).then(function(d){
+        if (!detailData || detailData.item.id !== item.id) return;
+        var meta = "";
+        if (d.year) meta += "<span>" + esc(d.year) + "</span>";
+        if (d.score) meta += '<span class="rt">★ ' + esc(d.score) + "</span>";
+        if (d.episodeCount) meta += "<span>" + esc(d.episodeCount) + " حلقة</span>";
+        $("det-meta").innerHTML = meta;
+        $("det-intro").textContent = d.introduction || "";
+        var eps = (d.episodeVo || []).map(function(e){ return { id: String(e.id), seriesNo: e.seriesNo, obj: e }; });
+        detailData.eps = eps;
+        $("det-note").textContent = eps.length
+          ? "دراما قصيرة عمودية — اضغط «تشغيل» للبدء من الحلقة الأولى، وداخل المشغّل: الأسهم ↑↓ للتنقل بين الحلقات، وOK للإيقاف والتشغيل. الترجمة العربية تظهر تلقائياً من ملف كل حلقة."
+          : "لا حلقات متاحة لهذا العنوان على السيرفر.";
+        if (eps.length){ $("det-play-t").textContent = "تشغيل الحلقة 1"; renderEps(); }
+      }).catch(function(){ if (detailData) $("det-note").textContent = "تعذّر جلب التفاصيل من السيرفر."; });
+    } else {
+      var typeTries = [];
+      if (item.filmType !== "" && item.filmType != null) typeTries.push(String(item.filmType));
+      ["1", "0"].forEach(function(t){ if (typeTries.indexOf(t) < 0) typeTries.push(t); });
+      (function tryDetail(i){
+        if (!detailData || detailData.item.id !== item.id) return;
+        if (i >= typeTries.length){
+          if (!detailData.eps.length) $("det-note").textContent = "اضغط «تشغيل» للمشاهدة — والترجمة العربية تُجلب تلقائياً من سيرفر HiTV متى وفّر العنوان ملفاً لها.";
+          return;
+        }
+        hitvApi("GET", "media/info/getDetail", { id: item.id, type: typeTries[i] }).then(function(d){
+          if (!detailData || detailData.item.id !== item.id || !d) return;
+          var meta = "";
+          if (d.year) meta += "<span>" + esc(d.year) + "</span>";
+          if (d.points) meta += '<span class="rt">★ ' + esc(d.points) + "</span>";
+          if (d.epiNumber) meta += "<span>" + esc(d.epiNumber) + " حلقة</span>";
+          $("det-meta").innerHTML = meta;
+          if (d.introduce) $("det-intro").textContent = decodeHtml(d.introduce);
+          var eps = extractEpisodes(d);
+          if (eps.length){
+            detailData.eps = eps;
+            var arCount = eps.filter(function(e){ return !!deepArSub(e.obj); }).length;
+            $("det-note").textContent = eps.length > 1
+              ? (arCount ? "الترجمة العربية متوفرة في " + arCount + " من " + eps.length + " حلقة — مكتوب تحت رقمها «عربي»." : "هذا العنوان لا يوفر سيرفر HiTV له ملف ترجمة عربية في أي حلقة حالياً.")
+              : "اضغط «تشغيل» للمشاهدة — والترجمة العربية تُجلب تلقائياً متى وفّرها السيرفر.";
+            if (eps.length > 1){ $("det-play-t").textContent = "تشغيل الحلقة " + eps[0].seriesNo; renderEps(); }
+          } else {
+            $("det-note").textContent = "اضغط «تشغيل» للمشاهدة — والترجمة العربية تُجلب تلقائياً من سيرفر HiTV متى وفّر العنوان ملفاً لها.";
+          }
+        }).catch(function(){ tryDetail(i + 1); });
+      })(0);
+    }
+  }
+  function renderEps(){
+    var eps = detailData.eps;
+    $("eps-h").hidden = false;
+    $("eps-h").textContent = "الحلقات (" + eps.length + ")";
+    $("eps").innerHTML = eps.map(function(ep){
+      var o = ep.obj || {};
+      var rl = o.resolutionList || [];
+      var q = rl.length ? '<span class="ep-q">' + esc(rl[0].resolutionDesc || rl[0].resolutionCode || "") + "</span>" : "";
+      var ar = deepArSub(o) ? '<span class="ep-ar">ترجمة عربية</span>' : "";
+      return '<button class="ep-btn" data-ep="' + esc(ep.id) + '"><span>الحلقة ' + esc(ep.seriesNo) + "</span>" + q + ar + "</button>";
+    }).join("");
+    Array.prototype.forEach.call($("eps").querySelectorAll(".ep-btn"), function(b){
+      b.addEventListener("click", function(){
+        var ep = detailData.eps.filter(function(e){ return String(e.id) === b.getAttribute("data-ep"); })[0];
+        if (ep) playEpisode(ep);
+      });
+    });
+  }
+  function closeDetail(){
+    detail.classList.remove("open");
+    detailData = null;
+    if (lastCard){ lastCard.focus({preventScroll:true}); }
+    else { var l = focusablesIn(views[current]); if (l[0]) l[0].focus({preventScroll:true}); }
+  }
+  $("det-close").addEventListener("click", closeDetail);
+  $("det-play").addEventListener("click", function(){
+    if (!detailData) return;
+    if (detailData.eps.length) playEpisode(detailData.eps[0]);
+    else playEpisode({ id: detailData.item.id, seriesNo: "", obj: detailData.item });
+  });
+  function playEpisode(ep){
+    if (!detailData) return;
+    openPlayer({
+      title: detailData.item.title,
+      epLabel: detailData.eps.length > 1 ? "الحلقة " + ep.seriesNo : "",
+      contentId: detailData.item.id,
+      episodeId: String(ep.id),
+      subUrl: deepArSub(ep.obj) || "",
+      epObj: ep.obj,
+      eps: detailData.eps,
+      curEpId: String(ep.id),
+      isShort: detailData.isShort
+    });
+  }
+
+  /* ================= Player ================= */
+  var video = $("video"), stage = $("stage");
+  var hls = null, playCfg = null, cues = [], subsOn = true, seeking = false;
+  var subSizes = [15, 19, 24], subSizeNames = ["صغير", "متوسط", "كبير"], sizeIdx = 1;
+  var session = 0, uiTimer = null, qualities = [], qualityIdx = 0;
+
+  function renderSub(){
+    var ov = $("sub-overlay");
+    if (!subsOn || !cues.length){ ov.hidden = true; return; }
+    var t = video.currentTime, txt = "";
+    for (var i = 0; i < cues.length; i++){ if (t >= cues[i].start && t <= cues[i].end){ txt = cues[i].text; break; } }
+    if (txt){ $("sub-txt").textContent = txt; ov.hidden = false; }
+    else ov.hidden = true;
+  }
+  function loadSubs(urls, cfg){
+    var token = ++session;
+    cues = [];
+    $("player-badge").style.display = "none";
+    var list = (urls || []).filter(function(u){ return !!u; });
+    if (!list.length) return Promise.resolve(false);
+    return fetchCues(list).then(function(parsed){
+      if (token !== session || playCfg !== cfg) return false;
+      cues = parsed;
+      $("player-badge").style.display = "";
+      renderSub();
+      return true;
+    }).catch(function(){ return false; });
+  }
+  function buildQualities(epObj){
+    qualities = [{ code: "", desc: "تلقائية" }];
+    var rl = (epObj && epObj.resolutionList) || [];
+    rl.forEach(function(r){
+      var code = r.resolutionCode || r.code || "";
+      if (code) qualities.push({ code: code, desc: r.resolutionDesc || code });
+    });
+    qualityIdx = 0;
+    $("pc-quality").hidden = qualities.length < 2;
+    $("pc-quality").textContent = "الجودة: تلقائية";
+  }
+  function openPlayer(cfg){
+    playCfg = cfg;
+    player.classList.add("open");
+    stage.classList.toggle("shorts", !!cfg.isShort);
+    $("shorts-hint").hidden = !(cfg.isShort && cfg.eps && cfg.eps.length > 1);
+    $("player-title").textContent = cfg.title + (cfg.epLabel ? " — " + cfg.epLabel : "");
+    $("pc-prev").style.visibility = (cfg.eps && cfg.eps.length > 1) ? "" : "hidden";
+    $("pc-next").style.visibility = (cfg.eps && cfg.eps.length > 1) ? "" : "hidden";
+    $("pc-sub").classList.toggle("on", subsOn);
+    $("pc-sub").textContent = subsOn ? "الترجمة: عربية ✓" : "الترجمة: متوقفة";
+    $("perr").hidden = true;
+    $("pload").hidden = false;
+    $("bigplay").hidden = true;
+    buildQualities(cfg.epObj);
+    setTimeout(function(){ $("pc-play").focus({preventScroll:true}); }, 30);
+    var subUrls = [];
+    if (cfg.subUrl) subUrls.push(cfg.subUrl);
+    if (cfg.epObj){ var eu = deepArSub(cfg.epObj); if (eu && subUrls.indexOf(eu) < 0) subUrls.push(eu); }
+    var subP = loadSubs(subUrls, cfg);
+    fetchStream(cfg, "").then(function(url){
+      attach(url);
+      $("pload").hidden = true;
+      subP.then(function(ok){
+        if (ok || playCfg !== cfg) return;
+        hitvApi("POST", "media/capt/content", { contentId: cfg.contentId, episodeId: cfg.episodeId }).then(function(cd){
+          if (playCfg !== cfg || cues.length) return;
+          var u2 = deepArSub(cd);
+          if (u2) loadSubs([u2], cfg);
+        }).catch(function(){});
+      });
+    }).catch(function(){
+      $("pload").hidden = true;
+      var e = $("perr");
+      e.hidden = false;
+      e.textContent = "تعذّر جلب رابط التشغيل من سيرفر HiTV. اضغط زر الرجوع وحاول مجدداً.";
+    });
+    pokeChrome();
+  }
+  function fetchStream(cfg, definition){
+    var body = { list: [{ contentId: cfg.contentId, episodeId: cfg.episodeId }] };
+    if (definition) body.definition = definition;
+    return hitvApi("POST", "miniSeries/getGroupPlayInfo", body).then(function(arr){
+      var info = (arr || [])[0];
+      if (!info || !info.mediaUrl) throw new Error("no stream");
+      var u = deepArSub(info);
+      if (u && playCfg === cfg && !cues.length) loadSubs([u], cfg);
+      return info.mediaUrl;
+    });
+  }
+  var streamUrl = "", streamRoute = 0, nativeMode = false;
+  function attach(url){
+    streamUrl = url;
+    streamRoute = 0;
+    attachRoute();
+  }
+  function attachRoute(){
+    var routes = hitvRoutes(streamUrl);
+    var target = routes[Math.min(streamRoute, routes.length - 1)];
+    if (hls){ try { hls.destroy(); } catch(e){} hls = null; }
+    nativeMode = false;
+    if (video.canPlayType("application/vnd.apple.mpegurl")){
+      nativeMode = true;
+      video.src = target;
+    } else if (window.Hls && window.Hls.isSupported()){
+      hls = new window.Hls({ maxBufferLength: 30 });
+      hls.loadSource(target);
+      hls.attachMedia(video);
+      hls.on(window.Hls.Events.ERROR, function(ev, data){
+        if (data && data.fatal){
+          /* Stream host unreachable directly (CORS/network): retry the
+             same stream through the next route in the chain. */
+          if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR && streamRoute < routes.length - 1){
+            streamRoute++;
+            attachRoute();
+            return;
+          }
+          var e = $("perr");
+          e.hidden = false;
+          e.textContent = "تعذّر تشغيل البث. اضغط زر الرجوع وحاول مجدداً.";
+        }
+      });
+    } else {
+      nativeMode = true;
+      video.src = target;
+    }
+    var p = video.play();
+    if (p && p.catch) p.catch(function(){ $("bigplay").hidden = false; });
+  }
+  function stepEp(dir){
+    if (!playCfg || !playCfg.eps || playCfg.eps.length < 2) return;
+    var idx = -1;
+    playCfg.eps.forEach(function(e, i){ if (String(e.id) === playCfg.curEpId) idx = i; });
+    var n = playCfg.eps[idx + dir];
+    if (!n) return;
+    openPlayer({
+      title: playCfg.title, epLabel: "الحلقة " + n.seriesNo, contentId: playCfg.contentId,
+      episodeId: String(n.id), subUrl: deepArSub(n.obj) || "", epObj: n.obj,
+      eps: playCfg.eps, curEpId: String(n.id), isShort: playCfg.isShort
+    });
+  }
+  function closePlayer(){
+    if (!playerOpen()) return;
+    session++;
+    try { video.pause(); } catch(e){}
+    if (hls){ try { hls.destroy(); } catch(e){} hls = null; }
+    video.removeAttribute("src");
+    try { video.load(); } catch(e){}
+    streamUrl = ""; streamRoute = 0;
+    cues = []; playCfg = null;
+    player.classList.remove("open");
+    clearTimeout(uiTimer);
+    if (detailOpen()) setTimeout(function(){ $("det-play").focus({preventScroll:true}); }, 30);
+    else if (lastCard) lastCard.focus({preventScroll:true});
+  }
+  function pokeChrome(){
+    $("player-top").classList.remove("hidden");
+    $("player-bottom").classList.remove("hidden");
+    if (playCfg && playCfg.isShort) $("shorts-hint").classList.remove("hidden");
+    clearTimeout(uiTimer);
+    uiTimer = setTimeout(function(){
+      if (!video.paused){
+        $("player-top").classList.add("hidden");
+        $("player-bottom").classList.add("hidden");
+        $("shorts-hint").classList.add("hidden");
+      }
+    }, 3500);
+  }
+  function togglePlay(){
+    if (video.paused) video.play(); else video.pause();
+    pokeChrome();
+  }
+  function setPlayUI(){
+    $("pc-play").textContent = video.paused ? "▶ تشغيل" : "⏸ إيقاف مؤقت";
+    $("bigplay").hidden = !video.paused || !playerOpen();
+    if (!video.paused) pokeChrome();
+  }
+  $("pc-play").addEventListener("click", togglePlay);
+  $("bigplay").addEventListener("click", togglePlay);
+  $("player-close").addEventListener("click", closePlayer);
+  $("pc-prev").addEventListener("click", function(){ stepEp(-1); });
+  $("pc-next").addEventListener("click", function(){ stepEp(1); });
+  $("pc-sub").addEventListener("click", function(){
+    subsOn = !subsOn;
+    this.classList.toggle("on", subsOn);
+    this.textContent = subsOn ? "الترجمة: عربية ✓" : "الترجمة: متوقفة";
+    renderSub(); pokeChrome();
+  });
+  $("pc-size").addEventListener("click", function(){
+    sizeIdx = (sizeIdx + 1) % subSizes.length;
+    $("sub-txt").style.fontSize = subSizes[sizeIdx] + "px";
+    this.textContent = "حجم الترجمة: " + subSizeNames[sizeIdx];
+    pokeChrome();
+  });
+  $("sub-txt").style.fontSize = subSizes[sizeIdx] + "px";
+  $("pc-quality").addEventListener("click", function(){
+    if (!playCfg || qualities.length < 2) return;
+    qualityIdx = (qualityIdx + 1) % qualities.length;
+    var q = qualities[qualityIdx];
+    this.textContent = "الجودة: " + q.desc;
+    var t = video.currentTime, wasPaused = video.paused, cfg = playCfg;
+    $("pload").hidden = false;
+    fetchStream(cfg, q.code).then(function(url){
+      if (playCfg !== cfg) return;
+      attach(url);
+      var restore = function(){
+        try { video.currentTime = t; } catch(e){}
+        if (wasPaused) video.pause();
+        video.removeEventListener("loadedmetadata", restore);
+      };
+      video.addEventListener("loadedmetadata", restore);
+      $("pload").hidden = true;
+    }).catch(function(){ $("pload").hidden = true; });
+    pokeChrome();
+  });
+  $("pc-fs").addEventListener("click", function(){
+    if (document.fullscreenElement){ document.exitFullscreen && document.exitFullscreen(); return; }
+    var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+    if (req){
+      try {
+        var pr = req.call(stage);
+        if (pr && pr.catch) pr.catch(function(){});
+        if (screen.orientation && screen.orientation.lock){
+          try { var lp = screen.orientation.lock("landscape"); if (lp && lp.catch) lp.catch(function(){}); } catch(e){}
+        }
+      } catch(e){}
+    }
+    pokeChrome();
+  });
+  video.addEventListener("play", setPlayUI);
+  video.addEventListener("pause", setPlayUI);
+  video.addEventListener("error", function(){
+    /* Native playback (e.g. Safari/TV browsers): if the stream URL
+       itself fails to load, walk the same route chain as the API. */
+    if (!nativeMode || !playerOpen() || !playCfg || !streamUrl) return;
+    if (streamRoute < hitvRoutes(streamUrl).length - 1){
+      streamRoute++;
+      attachRoute();
+    }
+  });
+  video.addEventListener("loadedmetadata", function(){ $("dur").textContent = fmtTime(video.duration); });
+  video.addEventListener("timeupdate", function(){
+    if (!seeking && video.duration) $("seek").value = Math.round(video.currentTime / video.duration * 1000);
+    $("cur").textContent = fmtTime(video.currentTime);
+    renderSub();
+  });
+  video.addEventListener("ended", function(){ stepEp(1); });
+  $("seek").addEventListener("input", function(){
+    seeking = true;
+    if (video.duration){
+      video.currentTime = video.duration * (this.value / 1000);
+      $("cur").textContent = fmtTime(video.currentTime);
+      renderSub();
+    }
+    pokeChrome();
+  });
+  $("seek").addEventListener("change", function(){ seeking = false; });
+  stage.addEventListener("mousemove", pokeChrome);
+  stage.addEventListener("click", function(e){
+    if (e.target === video || e.target === $("sub-overlay")) togglePlay();
+  });
+  /* Shorts: swipe up = next clip, swipe down = previous */
+  var touchY = null;
+  stage.addEventListener("touchstart", function(e){ touchY = e.touches[0].clientY; pokeChrome(); }, { passive: true });
+  stage.addEventListener("touchend", function(e){
+    if (touchY == null) return;
+    var dy = e.changedTouches[0].clientY - touchY;
+    touchY = null;
+    if (playCfg && playCfg.isShort && Math.abs(dy) > 60) stepEp(dy < 0 ? 1 : -1);
+  }, { passive: true });
+
+  /* ================= Cinemana frame bar ================= */
+  var frameBar = $("frame-bar"), fbTimer = null;
+  function pokeFrameBar(){
+    frameBar.classList.remove("hidden");
+    clearTimeout(fbTimer);
+    fbTimer = setTimeout(function(){ frameBar.classList.add("hidden"); }, 4500);
+  }
+  $("frame-wrap").addEventListener("mousemove", pokeFrameBar);
+  function toggleFullscreen(){
+    if (document.fullscreenElement){ document.exitFullscreen && document.exitFullscreen(); }
+    else { var el = document.documentElement; el.requestFullscreen && el.requestFullscreen(); }
+  }
+  $("btn-fullscreen").addEventListener("click", function(){
+    var wrap = $("frame-wrap");
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (wrap.requestFullscreen) wrap.requestFullscreen();
+  });
+
+  /* ================= Remote (D-pad) navigation ================= */
+  function moveFocus(dir){
+    var scope = currentScope();
+    var items = focusablesIn(scope);
+    if (!items.length) return;
+    var active = document.activeElement;
+    if (!active || items.indexOf(active) === -1){ items[0].focus({preventScroll:true}); return; }
+    var r = active.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+    var best = null, bestScore = Infinity;
+    items.forEach(function(el){
+      if (el === active) return;
+      var q = el.getBoundingClientRect(), x = q.left + q.width/2, y = q.top + q.height/2;
+      var dx = x - cx, dy = y - cy, ok = false, primary = 0, secondary = 0;
+      if (dir === "left"){ ok = dx < -4; primary = -dx; secondary = Math.abs(dy); }
+      if (dir === "right"){ ok = dx > 4; primary = dx; secondary = Math.abs(dy); }
+      if (dir === "up"){ ok = dy < -4; primary = -dy; secondary = Math.abs(dx); }
+      if (dir === "down"){ ok = dy > 4; primary = dy; secondary = Math.abs(dx); }
+      if (!ok) return;
+      var score = primary + secondary * 2.2;
+      if (score < bestScore){ bestScore = score; best = el; }
+    });
+    if (best){ best.focus({preventScroll:true}); if (best.scrollIntoView) { try { best.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch(e){} } }
+  }
+  function seekBy(delta){
+    if (video.duration) video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + delta));
+    pokeChrome();
+  }
+  document.addEventListener("keydown", function(e){
+    var k = e.key || "";
+    var code = e.keyCode || e.which || 0;
+    if (k === "Escape" || k === "Backspace" || k === "BrowserBack" || k === "GoBack" || code === 10009 || code === 461){
+      if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== "range") return;
+      e.preventDefault(); backStep(); return;
+    }
+    if (playerOpen()){
+      pokeChrome();
+      var ae = document.activeElement;
+      /* Shorts: the whole remote is the player — arrows switch clips
+         and seek, OK toggles play. No menus to get lost in. */
+      if (playCfg && playCfg.isShort && playCfg.eps && playCfg.eps.length > 1){
+        if (k === "ArrowDown" || code === 40){ e.preventDefault(); stepEp(1); return; }
+        if (k === "ArrowUp" || code === 38){ e.preventDefault(); stepEp(-1); return; }
+        if (k === "ArrowRight" || code === 39){ e.preventDefault(); seekBy(10); return; }
+        if (k === "ArrowLeft" || code === 37){ e.preventDefault(); seekBy(-10); return; }
+        if ((k === "Enter" || code === 13 || k === " ") && !(ae && ae.tagName === "BUTTON" && ae.id !== "pc-play" && ae.id !== "bigplay")){
+          e.preventDefault(); togglePlay(); return;
+        }
+      }
+      if (k === "MediaPlayPause" || k === "MediaPlay" || k === "MediaPause" || code === 179 || code === 415 || code === 19){
+        e.preventDefault(); togglePlay(); return;
+      }
+      if (k.indexOf("Arrow") === 0){
+        /* On the seek bar, Left/Right seek natively; Up/Down move on. */
+        if (ae === $("seek") && (k === "ArrowLeft" || k === "ArrowRight")) return;
+        e.preventDefault();
+        moveFocus(k.replace("Arrow", "").toLowerCase());
+        return;
+      }
+      if ((k === "Enter" || code === 13) && (ae === stage || ae === video || ae === document.body)){
+        e.preventDefault(); togglePlay(); return;
+      }
+      return;
+    }
+    if (k === "f" || k === "F"){ toggleFullscreen(); return; }
+    if (k.indexOf("Arrow") === 0){
+      e.preventDefault();
+      if (current === "cinemana") pokeFrameBar();
+      moveFocus(k.replace("Arrow", "").toLowerCase());
+    }
+  });
+
+  // Start focused on the primary control (HiTV card)
+  setTimeout(function(){ var c = $("card-hitv"); if (c) c.focus({preventScroll:true}); }, 60);
+})();
+</script>
+</body>
+</html>
