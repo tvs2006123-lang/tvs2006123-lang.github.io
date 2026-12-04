@@ -692,6 +692,25 @@
      HiTV's server first, then the corsproxy.link relay, then
      codetabs as a last resort — the browser alone cannot reach
      HiTV's server because it sends no CORS headers. */
+  /* Stream proxy (Cloudflare Worker): HiTV's stream CDN (Akamai)
+     refuses video segments to every browser (HTTP 403) — only a
+     server-side fetch with a curl User-Agent gets them. The Worker
+     (worker.js in this folder) fetches playlist+segments and
+     rewrites the playlist so every segment is served through it.
+     Paste your deployed Worker URL below (free Cloudflare account
+     → Workers → Create Worker → paste worker.js → Deploy).
+     Until it is set, streams fall back to the public relays,
+     which the CDN also blocks. */
+  var STREAM_PROXY = "https://movies-tv-proxy.tvs2006123.workers.dev";
+  function streamProxyUrl(url){
+    if (!STREAM_PROXY || STREAM_PROXY.indexOf("YOUR-WORKER") !== -1) return null;
+    return STREAM_PROXY.replace(/\/$/, "") + "/?url=" + encodeURIComponent(url);
+  }
+  function streamRoutes(url){
+    var w = streamProxyUrl(url);
+    var routes = hitvRoutes(url);
+    return w ? [w].concat(routes) : routes;
+  }
   function hitvRoutes(url){
     return [
       url,
@@ -1177,13 +1196,38 @@
     });
   }
   var streamUrl = "", streamRoute = 0, nativeMode = false;
+  var stallTimer = null, stallLastTime = -1;
+  function clearStall(){ if (stallTimer){ clearTimeout(stallTimer); stallTimer = null; } }
+  /* Silent-stall watchdog (native iOS path): Safari shows a black
+     screen at 0:00 when segments are blocked — no error event fires.
+     If time has not advanced 12s after attaching (or after a
+     "waiting" event) while no playable data arrived, walk to the
+     next route; when all routes are exhausted, show the error
+     instead of staying black. */
+  function armStall(){
+    clearStall();
+    stallLastTime = video.currentTime;
+    stallTimer = setTimeout(function(){
+      stallTimer = null;
+      if (!playerOpen() || !playCfg || !streamUrl || video.paused) return;
+      if (video.currentTime <= stallLastTime && video.readyState < 3){
+        var routes = streamRoutes(streamUrl);
+        if (streamRoute < routes.length - 1){ streamRoute++; attachRoute(); }
+        else {
+          var e = $("perr");
+          e.hidden = false;
+          e.textContent = "تعذّر تشغيل البث: سيرفر الفيديو يرفض التشغيل من المتصفح. فعّل وسيط التشغيل (Worker) وأعد المحاولة.";
+        }
+      }
+    }, 12000);
+  }
   function attach(url){
     streamUrl = url;
     streamRoute = 0;
     attachRoute();
   }
   function attachRoute(){
-    var routes = hitvRoutes(streamUrl);
+    var routes = streamRoutes(streamUrl);
     var target = routes[Math.min(streamRoute, routes.length - 1)];
     if (hls){ try { hls.destroy(); } catch(e){} hls = null; }
     nativeMode = false;
@@ -1214,6 +1258,7 @@
     }
     var p = video.play();
     if (p && p.catch) p.catch(function(){ $("bigplay").hidden = false; });
+    armStall();
   }
   function stepEp(dir){
     if (!playCfg || !playCfg.eps || playCfg.eps.length < 2) return;
@@ -1238,6 +1283,7 @@
     cues = []; playCfg = null;
     player.classList.remove("open");
     clearTimeout(uiTimer);
+    clearStall();
     if (detailOpen()) setTimeout(function(){ $("det-play").focus({preventScroll:true}); }, 30);
     else if (lastCard) lastCard.focus({preventScroll:true});
   }
@@ -1317,13 +1363,20 @@
   });
   video.addEventListener("play", setPlayUI);
   video.addEventListener("pause", setPlayUI);
+  video.addEventListener("waiting", function(){ if (playerOpen() && !video.paused) armStall(); });
+  video.addEventListener("playing", function(){ clearStall(); });
+  video.addEventListener("pause", function(){ clearStall(); });
   video.addEventListener("error", function(){
     /* Native playback (e.g. Safari/TV browsers): if the stream URL
        itself fails to load, walk the same route chain as the API. */
     if (!nativeMode || !playerOpen() || !playCfg || !streamUrl) return;
-    if (streamRoute < hitvRoutes(streamUrl).length - 1){
+    if (streamRoute < streamRoutes(streamUrl).length - 1){
       streamRoute++;
       attachRoute();
+    } else {
+      var e = $("perr");
+      e.hidden = false;
+      e.textContent = "تعذّر تشغيل البث. اضغط زر الرجوع وحاول مجدداً.";
     }
   });
   video.addEventListener("loadedmetadata", function(){ $("dur").textContent = fmtTime(video.duration); });
