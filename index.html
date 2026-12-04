@@ -145,10 +145,28 @@
   .frame-bar.hidden{opacity:0;pointer-events:none}
   .frame-bar .fb-btn{background:rgba(10,10,14,.88);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 16px;font-weight:800;font-size:13.5px;min-height:44px;backdrop-filter:blur(6px)}
   .frame-bar .fb-btn:focus-visible{outline:4px solid #fff;outline-offset:2px}
+  /* Persistent exit: a single small back button that stays visible in full
+     mode AFTER the frame-bar auto-hides. Taps inside the iframe never reach
+     this page, so without it an iPhone user would be trapped in full mode
+     once the bar hides. Shown only while body.cine-full, and only when the
+     bar is hidden (pokeFrameBar swaps the two). */
+  .cine-exit{display:none;position:absolute;top:10px;inset-inline-start:10px;z-index:5;width:44px;height:44px;border-radius:50%;background:rgba(10,10,14,.78);color:#fff;border:1px solid rgba(255,255,255,.35);font-size:22px;font-weight:800;line-height:1;align-items:center;justify-content:center;transition:opacity .35s ease}
+  body.cine-full .cine-exit{display:flex}
+  .cine-exit.hidden{opacity:0;pointer-events:none}
+  .cine-exit:focus-visible{outline:4px solid #fff;outline-offset:2px}
   .frame-fallback{padding:14px 22px 22px;max-width:1180px;margin:0 auto;width:100%;display:flex;gap:10px;flex-wrap:wrap}
   .link-btn{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;text-decoration:none;font-weight:800;font-size:14px;padding:12px 18px;border-radius:999px;min-height:44px}
   .link-btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
   .link-btn:focus-visible{outline:4px solid #fff;outline-offset:3px}
+
+  /* Cinemana full-viewport mode — pure CSS fixed positioning, NOT the
+     Fullscreen API (iOS Safari has no element fullscreen). When the
+     Cinemana view opens, body.cine-full makes the frame fill the whole
+     viewport and hides the page chrome around it. */
+  body.cine-full{overflow:hidden}
+  body.cine-full .topbar, body.cine-full footer{display:none}
+  body.cine-full #view-cinemana .section-head, body.cine-full #view-cinemana .frame-fallback{display:none}
+  body.cine-full #view-cinemana .frame-wrap{position:fixed;inset:0;z-index:40;margin:0;border:0;border-radius:0;min-height:0}
 
   /* Player overlay */
   .player-overlay{position:fixed;inset:0;background:#000;z-index:50;display:none}
@@ -272,13 +290,14 @@
   <section class="view" id="view-cinemana" aria-label="سينمانا">
     <div class="section-head">
       <button class="back-btn" data-back>‹ رجوع للأقسام</button>
-      <div><h2>سينمانا</h2><p>الموقع يفتح مباشرة بالأسفل — التنقّل داخله بعناصر الموقع نفسه</p></div>
+      <div><h2>سينمانا</h2><p>الموقع بملء الشاشة — التنقّل داخله بعناصر الموقع نفسه</p></div>
     </div>
     <div class="frame-wrap" id="frame-wrap">
       <div class="frame-bar" id="frame-bar">
         <button class="fb-btn" data-back>‹ رجوع للأقسام</button>
         <button class="fb-btn" id="btn-fullscreen">⛶ ملء الشاشة</button>
       </div>
+      <button class="cine-exit hidden" id="btn-cine-exit" aria-label="رجوع من ملء الشاشة">‹</button>
       <iframe id="cine-frame" title="موقع سينمانا" src="https://cinemana.shabakaty.cc/home" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe>
     </div>
     <div class="frame-fallback">
@@ -670,7 +689,8 @@
     if (!el && name === "hitv") el = views.hitv.querySelector(".cat-btn") || views.hitv.querySelector(".poster-card");
     if (!el) el = list[0];
     if (el) setTimeout(function(){ el.focus({preventScroll:true}); }, 30);
-    if (name === "cinemana") pokeFrameBar();
+    if (name === "cinemana"){ enterCineFull(); pokeFrameBar(); }
+    else exitCineFull();
     if (name === "hitv") initHitv();
   }
   document.querySelectorAll("[data-open]").forEach(function(btn){
@@ -682,6 +702,9 @@
   function backStep(){
     if (playerOpen()){ closePlayer(); return; }
     if (detailOpen()){ closeDetail(); return; }
+    /* Cinemana full mode: first Back exits full screen and stays in the
+       section; a second Back returns to the sections. */
+    if (current === "cinemana" && cineFull){ exitCineFull(); return; }
     if (current !== "home") showView("home");
   }
 
@@ -1414,19 +1437,46 @@
   var frameBar = $("frame-bar"), fbTimer = null;
   function pokeFrameBar(){
     frameBar.classList.remove("hidden");
+    $("btn-cine-exit").classList.add("hidden");
     clearTimeout(fbTimer);
-    fbTimer = setTimeout(function(){ frameBar.classList.add("hidden"); }, 4500);
+    fbTimer = setTimeout(function(){ frameBar.classList.add("hidden"); $("btn-cine-exit").classList.remove("hidden"); }, 4500);
   }
+  $("btn-cine-exit").addEventListener("click", function(){ backStep(); });
   $("frame-wrap").addEventListener("mousemove", pokeFrameBar);
+  $("frame-wrap").addEventListener("touchstart", pokeFrameBar, {passive:true});
+  $("frame-wrap").addEventListener("pointerdown", pokeFrameBar);
+
+  /* Cinemana full-viewport mode — CSS fixed positioning (body.cine-full),
+     NOT the Fullscreen API: iOS Safari has no element fullscreen, so the
+     CSS mode is the primary mechanism. The native Fullscreen API is only
+     a bonus on browsers that support it (e.g. TV browsers). */
+  var cineFull = false;
+  function setCineFull(on){
+    cineFull = !!on;
+    document.body.classList.toggle("cine-full", cineFull);
+    $("btn-fullscreen").textContent = cineFull ? "⛶ تصغير" : "⛶ ملء الشاشة";
+  }
+  function enterCineFull(){ setCineFull(true); }
+  function exitCineFull(){
+    if (document.fullscreenElement && document.exitFullscreen){ try { document.exitFullscreen(); } catch(e){} }
+    setCineFull(false);
+  }
+  function toggleCineFull(){
+    if (cineFull){ exitCineFull(); return; }
+    setCineFull(true);
+    try {
+      var w = $("frame-wrap");
+      if (!document.fullscreenElement && w.requestFullscreen){
+        var p = w.requestFullscreen();
+        if (p && p.catch) p.catch(function(){});
+      }
+    } catch(e){}
+  }
   function toggleFullscreen(){
     if (document.fullscreenElement){ document.exitFullscreen && document.exitFullscreen(); }
     else { var el = document.documentElement; el.requestFullscreen && el.requestFullscreen(); }
   }
-  $("btn-fullscreen").addEventListener("click", function(){
-    var wrap = $("frame-wrap");
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (wrap.requestFullscreen) wrap.requestFullscreen();
-  });
+  $("btn-fullscreen").addEventListener("click", function(){ toggleCineFull(); });
 
   /* ================= Remote (D-pad) navigation ================= */
   function moveFocus(dir){
