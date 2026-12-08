@@ -27,12 +27,15 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
 (function () {
   "use strict";
   function block(ev) { if (ev.cancelable) ev.preventDefault(); }
-  document.addEventListener("gesturestart", block, { passive: false });
-  document.addEventListener("gesturechange", block, { passive: false });
-  document.addEventListener("gestureend", block, { passive: false });
+  document.addEventListener("gesturestart", block, { passive: false, capture: true });
+  document.addEventListener("gesturechange", block, { passive: false, capture: true });
+  document.addEventListener("gestureend", block, { passive: false, capture: true });
+  document.addEventListener("touchstart", function (ev) {
+    if (ev.touches && ev.touches.length > 1) block(ev);
+  }, { passive: false, capture: true });
   document.addEventListener("touchmove", function (ev) {
     if (ev.touches && ev.touches.length > 1) block(ev);
-  }, { passive: false });
+  }, { passive: false, capture: true });
   document.addEventListener("wheel", function (ev) {
     if (ev.ctrlKey) block(ev);
   }, { passive: false });
@@ -139,8 +142,9 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       ".drpdf-zoom{display:flex;align-items:center;gap:6px}" +
       ".drpdf-zoom .drpdf-btn{min-width:48px;padding:8px 10px;font-size:20px;line-height:1}" +
       ".drpdf-zoomval{min-width:64px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}" +
-      ".drpdf-stage{position:relative;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;direction:ltr;padding:12px 0 20px;background:#0c1216;touch-action:pan-x pan-y}" +
-      ".drpdf-canvas{display:block;margin:0 auto;max-width:none;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.55);touch-action:pan-x pan-y}" +
+      ".drpdf-stage{position:relative;flex:1;overflow-x:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;direction:ltr;padding:12px 0 20px;background:#0c1216;touch-action:pan-x pan-y}" +
+      ".drpdf-pagewrap{display:flex;justify-content:center;min-width:100%}" +
+      ".drpdf-canvas{display:block;margin:0;flex:0 0 auto;max-width:none;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.55);touch-action:pan-x pan-y}" +
       ".drpdf-embed{display:block;width:100%;height:100%;border:0;background:#fff}" +
       ".drpdf-bottom{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));background:#141e24;border-top:1px solid #26343d}" +
       ".drpdf-bottom .drpdf-btn{flex:1;min-width:0;min-height:54px;font-size:17px;padding-left:6px;padding-right:6px}" +
@@ -198,7 +202,7 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       '<div class="drpdf-stage"><div class="drpdf-msg" data-role="msg">' +
         '<div class="drpdf-spin" aria-hidden="true"></div>' +
         '<p data-role="msg-text" role="status">جارٍ تحميل الكتاب…</p>' +
-      "</div><canvas class=\"drpdf-canvas\" data-role=\"canvas\" hidden></canvas></div>" +
+      "</div><div class=\"drpdf-pagewrap\" data-role=\"pagewrap\"><canvas class=\"drpdf-canvas\" data-role=\"canvas\" hidden></canvas></div></div>" +
       '<div class="drpdf-bottom">' +
         '<button type="button" class="drpdf-btn" data-act="prev">السابق</button>' +
         '<label class="drpdf-pagebox">صفحة <input data-role="page-input" type="text" inputmode="numeric" pattern="[0-9]*" value="1" aria-label="رقم الصفحة"> <span data-role="page-total">/ …</span></label>' +
@@ -209,6 +213,7 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
 
     var stage = root.querySelector(".drpdf-stage");
     var canvas = root.querySelector('[data-role="canvas"]');
+    var pageWrap = root.querySelector('[data-role="pagewrap"]');
     var msg = root.querySelector('[data-role="msg"]');
     var msgText = root.querySelector('[data-role="msg-text"]');
     var pageInput = root.querySelector('[data-role="page-input"]');
@@ -270,26 +275,6 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       var m = /[?&]id=([^&]+)/.exec(url || "");
       return m ? decodeURIComponent(m[1]) : null;
     }
-    function showEmbed() {
-      var id = driveFileId(opts.url);
-      if (!id || state.closed) { showError(); return; }
-      state.ready = false;
-      root.classList.add("drpdf-embed-mode");
-      canvas.hidden = true;
-      try { canvas.width = 1; canvas.height = 1; } catch (e) {}
-      msg.hidden = true;
-      if (!state.embed) {
-        state.embed = document.createElement("iframe");
-        state.embed.className = "drpdf-embed";
-        state.embed.title = title;
-        state.embed.setAttribute("allow", "fullscreen");
-        stage.appendChild(state.embed);
-      }
-      stage.style.padding = "0";
-      state.embed.hidden = false;
-      state.embed.src = "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/preview";
-      syncControls();
-    }
     function showError() {
       if (state.closed) return;
       state.ready = false;
@@ -321,6 +306,10 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       var w = Math.round((state.fitWidth || fitWidthNow()) * state.zoom);
       canvas.style.width = w + "px";
       canvas.style.height = Math.round(w * state.pageRatio) + "px";
+      // Wrapper is as wide as the zoomed page, so the stage can scroll
+      // across the whole page left/right (and up/down) instead of the
+      // centred canvas being clipped on one side with no way to reach it.
+      pageWrap.style.width = Math.max(stage.clientWidth || 0, w) + "px";
     }
     function applyAnchor(anchor) {
       if (!anchor) { stage.scrollTop = 0; stage.scrollLeft = 0; return; }
@@ -624,7 +613,9 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
         syncControls();
         return renderPage(null);
       }).catch(function () {
-        if (!state.closed && seq === state.loadSeq) showEmbed();
+        // No external embed fallback: zoom there cannot be locked to the
+        // + / - buttons. Show the in-app error with retry instead.
+        if (!state.closed && seq === state.loadSeq) showError();
       });
     }
 
