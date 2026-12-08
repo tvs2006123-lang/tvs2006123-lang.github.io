@@ -124,10 +124,10 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       ".drpdf-zoom .drpdf-btn{min-width:48px;padding:8px 10px;font-size:20px;line-height:1}" +
       ".drpdf-zoomval{min-width:64px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}" +
       ".drpdf-stage{position:relative;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;direction:ltr;padding:12px 0 20px;background:#0c1216;touch-action:pan-x pan-y}" +
-      ".drpdf-canvas{display:block;margin:0 auto;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.55);touch-action:pan-x pan-y}" +
+      ".drpdf-canvas{display:block;margin:0 auto;max-width:none;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.55);touch-action:pan-x pan-y}" +
       ".drpdf-embed{display:block;width:100%;height:100%;border:0;background:#fff}" +
       ".drpdf-bottom{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));background:#141e24;border-top:1px solid #26343d}" +
-      ".drpdf-bottom .drpdf-btn{flex:1;min-height:54px;font-size:17px}" +
+      ".drpdf-bottom .drpdf-btn{flex:1;min-width:0;min-height:54px;font-size:17px;padding-left:6px;padding-right:6px}" +
       ".drpdf-pagebox{display:flex;align-items:center;gap:6px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}" +
       ".drpdf-pagebox input{width:58px;min-height:48px;border-radius:12px;border:1px solid #33454f;background:#0c1216;color:#f2f6f7;font:inherit;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}" +
       ".drpdf-msg{max-width:460px;margin:14vh auto 0;padding:24px 20px;text-align:center;direction:rtl}" +
@@ -159,7 +159,8 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
     var state = {
       closed: false, pdf: null, task: null, renderTask: null, renderPromise: null,
       page: 1, total: 0, zoom: 1, ready: false, embed: null, loadSeq: 0,
-      renderSeq: 0, controllers: [], pinch: null, swipe: null,
+      renderSeq: 0, controllers: [], pinch: null, swipe: null, pinchRaf: 0,
+      fitWidth: 0, pageRatio: 1.414, touchLock: false,
       retriedPage: 0, lowRes: false, lastStageWidth: 0, rangeFail: null
     };
     var root = document.createElement("div");
@@ -239,6 +240,9 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       document.removeEventListener("gesturechange", onGesture, { passive: false });
       document.removeEventListener("gestureend", onGesture, { passive: false });
       window.removeEventListener("resize", onResize);
+      if (state.pinchRaf) { cancelAnimationFrame(state.pinchRaf); state.pinchRaf = 0; }
+      state.pdf = null;
+      try { canvas.width = 1; canvas.height = 1; } catch (e) {}
       if (root.parentNode) root.parentNode.removeChild(root);
       if (current && current.root === root) current = null;
     }
@@ -261,6 +265,7 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       state.ready = false;
       root.classList.add("drpdf-embed-mode");
       canvas.hidden = true;
+      try { canvas.width = 1; canvas.height = 1; } catch (e) {}
       msg.hidden = true;
       if (!state.embed) {
         state.embed = document.createElement("iframe");
@@ -297,6 +302,16 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
         x: x, y: y
       };
     }
+    function fitWidthNow() { return Math.min(stage.clientWidth || 360, 900); }
+    // Zoom changes only the canvas CSS size. The bitmap is rendered once per
+    // page at a fixed small size (see renderPage) and is never re-rendered
+    // or CSS-transformed for zoom: a transformed / re-rendered huge canvas
+    // is what made iOS Safari kill and reload the whole tab while pinching.
+    function applyCssSize() {
+      var w = Math.round((state.fitWidth || fitWidthNow()) * state.zoom);
+      canvas.style.width = w + "px";
+      canvas.style.height = Math.round(w * state.pageRatio) + "px";
+    }
     function applyAnchor(anchor) {
       if (!anchor) { stage.scrollTop = 0; stage.scrollLeft = 0; return; }
       stage.scrollLeft = canvas.offsetLeft + anchor.fx * canvas.clientWidth - anchor.x;
@@ -307,7 +322,6 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       if (!state.pdf || state.closed) return Promise.resolve();
       var seq = ++state.renderSeq;
       var pageNum = state.page;
-      var zoom = state.zoom;
       var lowRes = state.lowRes;
       if (state.renderTask) { try { state.renderTask.cancel(); } catch (e) {} }
       var prev = state.renderPromise || Promise.resolve();
@@ -318,23 +332,25 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
         return state.pdf.getPage(pageNum).then(function (page) {
           if (state.closed || seq !== state.renderSeq) { try { page.cleanup(); } catch (e) {} return; }
           var base = page.getViewport({ scale: 1 });
-          var fitWidth = Math.min(stage.clientWidth || 360, 900);
-          state.lastStageWidth = stage.clientWidth || fitWidth;
-          var cssWidth = Math.round(fitWidth * zoom);
-          var cssHeight = Math.round(cssWidth * base.height / base.width);
-          var dpr = lowRes ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-          var scale = (cssWidth / base.width) * dpr;
-          // Cap the bitmap: an uncapped 300% canvas on a scanned book is
-          // what makes iOS kill and reload the tab while zooming.
-          if (base.width * scale > 2048) scale = 2048 / base.width;
-          var pixels = base.width * scale * base.height * scale;
-          if (pixels > 3500000) scale = scale * Math.sqrt(3500000 / pixels);
+          state.fitWidth = fitWidthNow();
+          state.lastStageWidth = stage.clientWidth || state.fitWidth;
+          state.pageRatio = base.height / base.width;
+          // One fixed, small bitmap per page, whatever the zoom: at most
+          // 1024px wide and 1.5M pixels total (~6MB), with no
+          // devicePixelRatio multiplier. Zooming only stretches this
+          // bitmap via CSS size, so pinching allocates nothing new and
+          // cannot exhaust Safari's memory. Only the visible page exists;
+          // assigning canvas.width below releases the previous page.
+          var maxW = lowRes ? 640 : 1024;
+          var maxPixels = lowRes ? 750000 : 1500000;
+          var scale = Math.min(
+            maxW / base.width,
+            Math.sqrt(maxPixels / (base.width * base.height))
+          );
           var viewport = page.getViewport({ scale: scale });
           canvas.width = Math.max(1, Math.floor(viewport.width));
           canvas.height = Math.max(1, Math.floor(viewport.height));
-          canvas.style.width = cssWidth + "px";
-          canvas.style.height = cssHeight + "px";
-          canvas.style.transform = "";
+          applyCssSize();
           canvas.hidden = false;
           msg.hidden = true;
           var ctx = canvas.getContext("2d", { alpha: false });
@@ -374,6 +390,8 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       var target = Math.min(state.total, Math.max(1, Math.round(n) || 1));
       if (target === state.page) { syncControls(); return; }
       state.page = target;
+      state.pinch = null;
+      if (state.pinchRaf) { cancelAnimationFrame(state.pinchRaf); state.pinchRaf = 0; }
       state.retriedPage = 0;
       state.lowRes = false;
       syncControls();
@@ -402,7 +420,7 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       if (!anchor) anchor = captureAnchor(stage.clientWidth / 2, stage.clientHeight / 2);
       state.zoom = next;
       syncControls();
-      if (state.ready) renderPage(anchor);
+      if (state.ready) { applyCssSize(); applyAnchor(anchor); }
     }
     function stepZoom(dir) {
       var i, target = dir > 0 ? 3 : 1;
@@ -458,22 +476,24 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       return new Promise(function (resolve, reject) {
         var settled = false;
         function fail(err) { if (!settled) { settled = true; reject(err); } }
-        function Transport() {
-          pdfjsLib.PDFDataRangeTransport.call(this, length, new Uint8Array(0));
+        // PDFDataRangeTransport is an ES class in pdf.js 3.11: calling it
+        // with .call(this, ...) throws, which silently dropped every big
+        // book into the Drive embed (no in-app zoom/page controls there).
+        // Subclass it properly so range loading actually runs.
+        class Transport extends pdfjsLib.PDFDataRangeTransport {
+          constructor() { super(length, new Uint8Array(0)); }
+          requestDataRange(begin, end) {
+            var self = this;
+            fetchRange(begin, end, 0).then(function (bytes) {
+              if (state.closed || seq !== state.loadSeq) return;
+              self.onDataRange(begin, bytes);
+            }).catch(function (err) {
+              if (state.closed || seq !== state.loadSeq) return;
+              if (!state.ready) fail(err);
+              else if (state.rangeFail) state.rangeFail(err);
+            });
+          }
         }
-        Transport.prototype = Object.create(pdfjsLib.PDFDataRangeTransport.prototype);
-        Transport.prototype.constructor = Transport;
-        Transport.prototype.requestDataRange = function (begin, end) {
-          var self = this;
-          fetchRange(begin, end, 0).then(function (bytes) {
-            if (state.closed || seq !== state.loadSeq) return;
-            self.onDataRange(begin, bytes);
-          }).catch(function (err) {
-            if (state.closed || seq !== state.loadSeq) return;
-            if (!state.ready) fail(err);
-            else if (state.rangeFail) state.rangeFail(err);
-          });
-        };
         var task = pdfjsLib.getDocument(docParams({
           range: new Transport(),
           rangeChunkSize: 262144
@@ -557,7 +577,7 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
       state.pinch = null;
       root.classList.remove("drpdf-embed-mode");
       canvas.hidden = true;
-      canvas.style.transform = "";
+      try { canvas.width = 1; canvas.height = 1; } catch (e) {}
       if (state.embed) { state.embed.hidden = true; state.embed.removeAttribute("src"); }
       stage.style.padding = "";
       msg.hidden = false;
@@ -638,37 +658,53 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
         var rect = stage.getBoundingClientRect();
         var midX = (ev.touches[0].clientX + ev.touches[1].clientX) / 2 - rect.left;
         var midY = (ev.touches[0].clientY + ev.touches[1].clientY) / 2 - rect.top;
-        var anchor = captureAnchor(midX, midY);
         state.pinch = {
           dist: touchDist(ev.touches[0], ev.touches[1]) || 1,
-          zoom: state.zoom, ratio: 1, anchor: anchor
+          zoom: state.zoom, ratio: 1, anchor: captureAnchor(midX, midY),
+          midX: midX, midY: midY
         };
         state.swipe = null;
-        canvas.style.transformOrigin =
-          (stage.scrollLeft + midX - canvas.offsetLeft) + "px " +
-          (stage.scrollTop + midY - canvas.offsetTop) + "px";
-      } else if (ev.touches.length === 1 && !state.pinch) {
+      } else if (ev.touches.length === 1 && !state.pinch && !state.touchLock) {
         state.swipe = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
       }
     }, { passive: false });
+    function applyPinch() {
+      state.pinchRaf = 0;
+      var pinch = state.pinch;
+      if (!pinch || state.closed) return;
+      state.zoom = Math.min(3, Math.max(1, Math.round(pinch.zoom * pinch.ratio * 100) / 100));
+      syncControls();
+      applyCssSize();
+      applyAnchor({ fx: pinch.anchor.fx, fy: pinch.anchor.fy, x: pinch.midX, y: pinch.midY });
+    }
     stage.addEventListener("touchmove", function (ev) {
       if (state.pinch && ev.touches.length >= 2) {
-        // Pinch zooms the page itself, never the whole app: preview with a
-        // transform and re-render once when the fingers lift.
+        // Pinch zooms the page itself, never the whole app, by changing
+        // only the canvas CSS size (throttled to animation frames). No
+        // transform layer and no re-render: both allocated huge bitmaps
+        // that crashed Safari mid-pinch.
         ev.preventDefault();
         var ratio = touchDist(ev.touches[0], ev.touches[1]) / state.pinch.dist;
-        ratio = Math.min(3 / state.pinch.zoom, Math.max(1 / state.pinch.zoom, ratio));
-        state.pinch.ratio = ratio;
-        canvas.style.transform = "scale(" + ratio + ")";
+        state.pinch.ratio = Math.min(3 / state.pinch.zoom, Math.max(1 / state.pinch.zoom, ratio));
+        var rect = stage.getBoundingClientRect();
+        state.pinch.midX = (ev.touches[0].clientX + ev.touches[1].clientX) / 2 - rect.left;
+        state.pinch.midY = (ev.touches[0].clientY + ev.touches[1].clientY) / 2 - rect.top;
+        if (!state.pinchRaf) state.pinchRaf = requestAnimationFrame(applyPinch);
       }
     }, { passive: false });
     function endTouch(ev) {
+      if (ev.touches.length === 0) state.touchLock = false;
       if (state.pinch && ev.touches.length < 2) {
         var pinch = state.pinch;
         state.pinch = null;
         state.swipe = null;
-        canvas.style.transform = "";
-        setZoom(pinch.zoom * pinch.ratio, pinch.anchor);
+        // Ignore the finger still down so lifting it cannot swipe pages.
+        if (ev.touches.length > 0) state.touchLock = true;
+        if (state.pinchRaf) { cancelAnimationFrame(state.pinchRaf); state.pinchRaf = 0; }
+        state.zoom = Math.min(3, Math.max(1, Math.round(pinch.zoom * pinch.ratio * 100) / 100));
+        syncControls();
+        applyCssSize();
+        applyAnchor({ fx: pinch.anchor.fx, fy: pinch.anchor.fy, x: pinch.midX, y: pinch.midY });
         return;
       }
       if (!state.swipe || state.zoom !== 1 || !state.ready) { state.swipe = null; return; }
@@ -695,19 +731,19 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;overscrol
     }
     document.addEventListener("keydown", onKey, true);
 
-    var resizeTimer = null;
     function onResize() {
       if (state.closed || !state.ready || state.pinch) return;
       // Safari fires resize for its collapsing toolbar and the keyboard;
-      // only a real width change needs a re-render, anything else just
-      // cancels the current render and can leave a blank page.
-      if (Math.abs((stage.clientWidth || 0) - state.lastStageWidth) < 40) return;
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () {
-        if (!state.closed && state.ready && !state.pinch) {
-          renderPage(captureAnchor(stage.clientWidth / 2, stage.clientHeight / 2));
-        }
-      }, 250);
+      // only a real width change (rotation) matters, and even then the
+      // bitmap stays as rendered: just refit the CSS size around the
+      // current centre. Re-rendering here could blank/crash the page.
+      var w = stage.clientWidth || 0;
+      if (Math.abs(w - state.lastStageWidth) < 40) return;
+      var anchor = captureAnchor(stage.clientWidth / 2, stage.clientHeight / 2);
+      state.lastStageWidth = w;
+      state.fitWidth = fitWidthNow();
+      applyCssSize();
+      applyAnchor(anchor);
     }
     window.addEventListener("resize", onResize);
 
