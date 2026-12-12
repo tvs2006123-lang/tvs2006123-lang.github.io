@@ -63,6 +63,8 @@
   .bg::after{content:"";position:absolute;inset:0;
     background:linear-gradient(180deg,rgba(59,0,17,.72) 0%,rgba(2,33,19,.48) 42%,rgba(59,0,17,.82) 100%);}
   #snow{position:fixed;inset:0;z-index:3;pointer-events:none;width:100%;height:100%}
+  /* fireworks over the photos page: purely decorative, never blocks taps */
+  #fireworks{position:fixed;inset:0;z-index:50;pointer-events:none;width:100%;height:100%;display:none}
   .twinkles{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
   .twinkles svg{position:absolute;color:var(--champagne-light);animation:twinkle 4s ease-in-out infinite}
   @keyframes twinkle{0%,100%{opacity:.3;transform:scale(.85) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(14deg)}}
@@ -369,13 +371,19 @@
     color:var(--burgundy-deep);
     box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 0 0 2px rgba(59,0,17,.25)}
   .voice-medallion svg{width:28px;height:28px}
-  .voice-main{display:flex;align-items:center;justify-content:center;margin-top:22px}
+  .voice-main{display:flex;align-items:center;gap:16px;margin-top:22px}
+  /* static waveform: fixed pink bars, no animation, no progress fill */
+  .voice-wave{flex:1;display:flex;align-items:center;gap:3px;height:64px;direction:ltr}
+  .voice-wave i{flex:1;min-width:2px;max-width:5px;border-radius:999px;
+    background:linear-gradient(180deg,#ffb3c2,#ff7d9c)}
   .voice-btn{flex:none;width:68px;height:68px;border-radius:999px;border:2px solid var(--champagne-light);
     display:inline-flex;align-items:center;justify-content:center;color:var(--burgundy-deep);
     background:radial-gradient(circle at 35% 30%,#ffe9a8,var(--champagne) 58%,#9a7b1e);
     box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 24px rgba(212,175,55,.5);
     transition:transform .15s ease}
   .voice-btn:active{transform:scale(.93)}
+  .voice-btn:disabled{cursor:default;opacity:.75}
+  .voice-btn:disabled:active{transform:none}
   .voice-btn svg{width:30px;height:30px}
   .voice-meta{display:flex;align-items:center;justify-content:center;margin-top:16px}
   .voice-time{font-family:"Playfair Display",serif;font-weight:700;direction:ltr;
@@ -413,6 +421,7 @@
 <svg class="float-heart" style="top:15%;inset-inline-end:16%;width:18px;height:18px" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
 <svg class="float-heart" style="bottom:20%;inset-inline-start:15%;width:14px;height:14px;animation-delay:1.8s" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
 <canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="fireworks" aria-hidden="true"></canvas>
 <div class="hearts-layer" id="hearts-layer" aria-hidden="true"></div>
 
 <div class="wrap">
@@ -619,10 +628,10 @@
             </span>
             <h3>بصمة صوتي إلج</h3>
             <div class="voice-main">
-              <button class="voice-btn" id="voice-btn" type="button" aria-label="تشغيل بصمة الصوت" aria-pressed="false">
-                <svg id="voice-icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.03 1.03 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/></svg>
-                <svg id="voice-icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+              <button class="voice-btn" id="voice-btn" type="button" aria-label="تشغيل بصمة الصوت">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.03 1.03 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/></svg>
               </button>
+              <div class="voice-wave" aria-hidden="true"><i style="height:18px"></i><i style="height:26px"></i><i style="height:34px"></i><i style="height:22px"></i><i style="height:40px"></i><i style="height:30px"></i><i style="height:48px"></i><i style="height:36px"></i><i style="height:24px"></i><i style="height:44px"></i><i style="height:56px"></i><i style="height:38px"></i><i style="height:28px"></i><i style="height:50px"></i><i style="height:62px"></i><i style="height:42px"></i><i style="height:32px"></i><i style="height:54px"></i><i style="height:46px"></i><i style="height:26px"></i><i style="height:58px"></i><i style="height:40px"></i><i style="height:30px"></i><i style="height:52px"></i><i style="height:64px"></i><i style="height:44px"></i><i style="height:34px"></i><i style="height:48px"></i><i style="height:28px"></i><i style="height:42px"></i><i style="height:36px"></i><i style="height:24px"></i><i style="height:32px"></i><i style="height:20px"></i><i style="height:26px"></i><i style="height:16px"></i></div>
             </div>
             <div class="voice-meta">
               <span class="voice-time" id="voice-time" dir="ltr">0:00 / 0:39</span>
@@ -761,9 +770,116 @@
           burst(window.innerWidth/2, window.innerHeight*0.32, 22);
         }, reduced ? 60 : 420);
       }
-      if (n === 2) burst(window.innerWidth/2, window.innerHeight*0.3, 14);
+      if (n === 2){
+        burst(window.innerWidth/2, window.innerHeight*0.3, 14);
+        startFireworks(); /* 10 seconds of fireworks over Dodi's photos */
+      } else {
+        stopFireworks();
+      }
       busy = false;
     }, reduced ? 30 : 380);
+  }
+
+  /* ---------- fireworks for 10 seconds on the photos page ---------- */
+  var fwCanvas = document.getElementById("fireworks");
+  var fwCtx = fwCanvas.getContext("2d");
+  var fwRaf = null, fwTimer = null, fwRunning = false;
+  var fwRockets = [], fwSparks = [], fwLastLaunch = 0, fwStartedAt = 0;
+  var FW_COLORS = ["#ffe088","#ff8fa5","#ff5d73","#7ee8d8","#b79cff","#ffffff","#ffb35c"];
+  function fwResize(){
+    fwCanvas.width = window.innerWidth;
+    fwCanvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", function(){ if (fwRunning) fwResize(); });
+  function fwLaunch(now){
+    fwLastLaunch = now;
+    fwRockets.push({
+      x: fwCanvas.width * (0.15 + Math.random() * 0.7),
+      y: fwCanvas.height + 6,
+      vy: -(fwCanvas.height * (0.011 + Math.random() * 0.004)),
+      targetY: fwCanvas.height * (0.14 + Math.random() * 0.34),
+      color: FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)]
+    });
+  }
+  function fwExplode(r){
+    var count = 44;
+    for (var i = 0; i < count; i++){
+      var angle = (Math.PI * 2 * i) / count + Math.random() * 0.12;
+      var speed = 1.6 + Math.random() * 3.4;
+      fwSparks.push({
+        x: r.x, y: r.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        decay: 0.008 + Math.random() * 0.009,
+        color: Math.random() < 0.22 ? "#ffffff" : r.color,
+        size: 1.6 + Math.random() * 1.8
+      });
+    }
+  }
+  function fwFrame(now){
+    if (!fwRunning) return;
+    var elapsed = now - fwStartedAt;
+    /* launch for the first ~8.4s so the last bursts fade by 10s */
+    if (elapsed < 8400 && now - fwLastLaunch > 620) fwLaunch(now);
+    fwCtx.globalCompositeOperation = "destination-out";
+    fwCtx.fillStyle = "rgba(0,0,0,0.18)";
+    fwCtx.fillRect(0, 0, fwCanvas.width, fwCanvas.height);
+    fwCtx.globalCompositeOperation = "lighter";
+    var i, r, sp;
+    for (i = fwRockets.length - 1; i >= 0; i--){
+      r = fwRockets[i];
+      r.y += r.vy;
+      fwCtx.globalAlpha = 1;
+      fwCtx.fillStyle = r.color;
+      fwCtx.beginPath();
+      fwCtx.arc(r.x, r.y, 2.4, 0, Math.PI * 2);
+      fwCtx.fill();
+      if (r.y <= r.targetY){
+        fwRockets.splice(i, 1);
+        fwExplode(r);
+      }
+    }
+    for (i = fwSparks.length - 1; i >= 0; i--){
+      sp = fwSparks[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.vx *= 0.985;
+      sp.vy = sp.vy * 0.985 + 0.045;
+      sp.life -= sp.decay;
+      if (sp.life <= 0){ fwSparks.splice(i, 1); continue; }
+      fwCtx.globalAlpha = Math.max(sp.life, 0);
+      fwCtx.fillStyle = sp.color;
+      fwCtx.beginPath();
+      fwCtx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+      fwCtx.fill();
+    }
+    fwCtx.globalAlpha = 1;
+    fwRaf = requestAnimationFrame(fwFrame);
+  }
+  function startFireworks(){
+    if (reduced || fwRunning) return;
+    fwRunning = true;
+    fwRockets = []; fwSparks = []; fwLastLaunch = 0;
+    fwResize();
+    fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+    fwCanvas.style.display = "block";
+    fwStartedAt = performance.now();
+    fwLaunch(fwStartedAt);
+    fwLaunch(fwStartedAt);
+    fwRaf = requestAnimationFrame(fwFrame);
+    /* gone completely after exactly 10 seconds */
+    fwTimer = setTimeout(stopFireworks, 10000);
+  }
+  function stopFireworks(){
+    if (!fwRunning) return;
+    fwRunning = false;
+    if (fwTimer) clearTimeout(fwTimer);
+    if (fwRaf) cancelAnimationFrame(fwRaf);
+    fwTimer = null; fwRaf = null;
+    fwRockets = []; fwSparks = [];
+    fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+    fwCanvas.style.display = "none";
   }
   /* ---------- password lock before entering ---------- */
   var toPhotosBtn = document.getElementById("to-photos");
@@ -1134,11 +1250,9 @@
      processed, pitched, sped up or level-changed: it plays as recorded,
      at full volume. Only the song is lowered, through a Web Audio
      GainNode (iOS ignores the audio element's own volume), and it
-     glides back to 100% the moment the note ends or is paused. */
+     glides back to 100% the moment the note ends. */
   var voiceCard = document.getElementById("voice-card");
   var voiceBtn = document.getElementById("voice-btn");
-  var voiceIconPlay = document.getElementById("voice-icon-play");
-  var voiceIconPause = document.getElementById("voice-icon-pause");
   var voiceTime = document.getElementById("voice-time");
   var voice = document.getElementById("voice");
   voice.volume = 1;
@@ -1227,11 +1341,11 @@
     }
   }
   function setVoiceUI(playing){
+    /* play-only: the single play icon never changes, and the button is
+       disabled while the note plays so it cannot be paused; it stops
+       on its own at the end, then can be played again */
     voiceCard.classList.toggle("playing", playing);
-    voiceIconPlay.hidden = playing;
-    voiceIconPause.hidden = !playing;
-    voiceBtn.setAttribute("aria-pressed", playing ? "true" : "false");
-    voiceBtn.setAttribute("aria-label", playing ? "إيقاف بصمة الصوت" : "تشغيل بصمة الصوت");
+    voiceBtn.disabled = playing;
   }
   voice.addEventListener("play", function(){
     duckMusic();
@@ -1254,11 +1368,8 @@
   });
   voice.addEventListener("loadedmetadata", paintVoiceProgress);
   voiceBtn.addEventListener("click", function(e){
+    if (!voice.paused && !voice.ended) return; /* already playing: no pause */
     burst(e.clientX, e.clientY, 10, true);
-    if (!voice.paused && !voice.ended){
-      voice.pause();
-      return;
-    }
     ensureVoiceSrc();
     voice.volume = 1;
     if (voice.ended) voice.currentTime = 0;
